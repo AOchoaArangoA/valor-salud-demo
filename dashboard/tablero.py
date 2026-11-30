@@ -1007,7 +1007,7 @@ if VISTA == SECCIONES[4]:
                            "Conducción solo la responde quien conduce: su n es menor.")
 
                 pac = E.drop_duplicates("numero_doc")
-                ojo = E.groupby("numero_doc").agg(dav=("dif_lts_sem52", "mean"), delta=("delta_ecv", "first")).dropna()
+                ojo = L.mejor_ojo_por_paciente(E)
                 h1, h2 = st.columns(2)
                 with h1:
                     fig = go.Figure(go.Histogram(x=pac["delta_ecv"], xbins=dict(size=2.5), marker_color=CAT[3], name="Pacientes",
@@ -1028,12 +1028,16 @@ if VISTA == SECCIONES[4]:
                         for nom, g in ojo.groupby("lectura"):
                             fig.add_trace(go.Scatter(x=g["delta"], y=g["dav"], mode="markers", name=f"{nom} ({len(g)})",
                                                      marker=dict(size=8, color=rgba(colmap[nom], .7), line=dict(width=1, color="#fff")),
-                                                     hovertemplate="Δ AV S52: %{y:+.0f} letras<br>Diferencia ECV: %{x:+.1f}<extra></extra>"))
+                                                     customdata=np.c_[g["ojo"], g["av52"].round(0)],
+                                                     hovertemplate="Mejor ojo: %{customdata[0]} (%{customdata[1]} letras a S52)<br>Δ AV S52: %{y:+.0f} letras<br>Diferencia ECV: %{x:+.1f}<extra></extra>"))
                         fig.add_hline(y=umbral, line_dash="dash", line_color="#1F77B4")
                         fig.add_vline(x=0, line_dash="dash", line_color="#555")
                         base_layout(fig, "Resultado visual vs calidad de vida (por paciente)", 340, showlegend=True,
-                                    xaxis=dict(title="Diferencia en calidad de vida (puntos)"), yaxis=dict(title="Δ AV S52 promedio de sus ojos (letras)"))
+                                    xaxis=dict(title="Diferencia en calidad de vida (puntos)"), yaxis=dict(title="Δ AV S52 del mejor ojo (letras)"))
                         st.plotly_chart(fig, use_container_width=True, key="ecv-disp")
+                        st.caption(f"Un punto por paciente. La calidad de vida es por paciente; la AV es la del **mejor ojo**: el que ve más "
+                                   f"(más letras) a la semana 52. {int((ojo['n_registros'] > 1).sum()):,} de {len(ojo):,} pacientes tienen más de un "
+                                   "ojo o reingreso con dato; para ellos se toma el mejor.".replace(",", "."))
                     else:
                         st.markdown('<span class="nd">Sin pacientes con Δ AV a S52 y las dos encuestas.</span>', unsafe_allow_html=True)
 

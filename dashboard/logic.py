@@ -271,6 +271,21 @@ def trayectoria_larga(df: pd.DataFrame, prefijo: str = "dif_lts", base0: bool = 
 # Espagueti de la propuesta del equipo: eje LB / S16 / S52 / S104 (equidistante), umbral de +5 letras
 PUNTOS_ESPAGUETI = [("LB", None), ("S16", 16), ("S52", 52), ("S104", 104)]
 UMBRAL_MEJORA_LETRAS = 5
+
+
+def mejor_ojo_por_paciente(E: pd.DataFrame) -> pd.DataFrame:
+    """Una fila por paciente para cruzar AV con calidad de vida (que es por paciente): el «mejor ojo», es decir, el
+    paciente-ojo reingreso con mejor AV a la semana 52 (más letras), y su cambio de AV a S52. Empate: el de mayor cambio.
+    Acordado con el experto (30-nov-2026); antes se promediaba el cambio de todos los ojos del paciente.
+    Devuelve numero_doc (índice), dav, delta, ojo, reingreso, av52 y n_registros (registros con dato a S52)."""
+    x = E[E["dif_lts_sem52"].notna() & E["AV_letras_sem52"].notna() & E["delta_ecv"].notna()]
+    if x.empty:
+        return pd.DataFrame(columns=["dav", "delta", "ojo", "reingreso", "av52", "n_registros"])
+    n = x.groupby("numero_doc").size().rename("n_registros")
+    x = x.sort_values(["numero_doc", "AV_letras_sem52", "dif_lts_sem52"], ascending=[True, False, False]).drop_duplicates("numero_doc")
+    out = x.set_index("numero_doc")[["dif_lts_sem52", "delta_ecv", "ojo", "reingreso", "AV_letras_sem52"]]
+    out.columns = ["dav", "delta", "ojo", "reingreso", "av52"]
+    return out.join(n)
 # Ejemplo ilustrativo para la pestaña de metodología: tres ojos INVENTADOS (no son pacientes) con la AV en letras ETDRS en LB / S16 / S52 / S104.
 EJEMPLO_AV = [("Ojo A", [45, 55, 60, 62]), ("Ojo B", [55, 57, 53, 56]), ("Ojo C", [60, 52, 48, 45])]
 # Equivalencia de agudeza visual de 20/10 a 20/4000, tal como la entregó el equipo experto (revisión del 31-oct-2026):
