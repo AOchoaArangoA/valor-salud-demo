@@ -1,4 +1,4 @@
-"""Compara los cálculos de la página «Análisis de adherencia» con las medidas DAX del Power BI 01-reporte-adherencia_v4.
+"""Compara los cálculos de la página «Análisis exploratorio de la BEV» con las medidas DAX del Power BI 01-reporte-adherencia_v4.
 
 La réplica DAX se arma aparte, directamente desde las tablas que el PBI leía (las mismas que hoy produce el proceso:
 adherencia, evolucion, pacientes) y siguiendo sus pasos de Power Query: «Sin evaluar» en las clases vacías, un registro

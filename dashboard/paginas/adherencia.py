@@ -1,4 +1,4 @@
-"""Página «Análisis de adherencia»: migración del Power BI 01-reporte-adherencia_v4 (plan aprobado el 14-nov-2026).
+"""Página «Análisis exploratorio de la BEV» (antes «Análisis de adherencia»): migración del Power BI 01-reporte-adherencia_v4 (plan aprobado el 14-nov-2026).
 
 Cinco pestañas organizadas por la pregunta que responden (alternativa A del plan), en vez de las 12 hojas del PBI:
   1 · Población · 2 · Inicio y adherencia · 3 · Resultados · 4 · Adherencia y resultados · 5 · Carga de tratamiento.
@@ -176,7 +176,7 @@ def venn_antecedentes(df: pd.DataFrame) -> None:
 
 
 # ============================================================================ datos
-@st.cache_data(show_spinner="Preparando el análisis de adherencia…")
+@st.cache_data(show_spinner="Preparando el análisis exploratorio de la BEV…")
 def _datos(ruta: str, marca: float, llave: bytes | None = None) -> pd.DataFrame:
     mart, _ = L.cargar(Path(ruta), llave)
     return A.cargar(Path(ruta), mart, llave)
@@ -195,7 +195,7 @@ st.sidebar.markdown("---")
 st.sidebar.metric("Paciente-ojo reingreso en el filtro", miles(len(df)))
 st.sidebar.caption(f"Prestador: **{str(META.get('prestador', '')).upper()}** · corrida {comun.fecha(META.get('generado'))}")
 
-st.title("Análisis de adherencia")
+st.title("Análisis exploratorio de la BEV")
 st.caption("Adherencia al tratamiento y resultados clínicos por diagnóstico. Cada cifra cuenta paciente-ojo reingreso (POR).")
 if df.empty:
     st.warning("Los filtros no dejan ningún paciente-ojo reingreso.")
