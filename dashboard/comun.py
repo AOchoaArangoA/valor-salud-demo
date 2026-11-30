@@ -205,7 +205,7 @@ def elegir_corrida() -> Tuple[Dict, pd.DataFrame, Dict, Optional[bytes]]:
 
 
 # ============================================================================ filtros comunes
-# Mismas claves en todas las páginas: lo que se elige en el Tablero sigue elegido en Análisis de adherencia y viceversa.
+# Mismas claves en todas las páginas: lo que se elige en el Tablero sigue elegido en Análisis exploratorio de la BEV y viceversa.
 FILTROS = ("f-dx", "f-med", "f-sede", "f-eapb")
 
 

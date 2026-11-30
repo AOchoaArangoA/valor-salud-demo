@@ -1,4 +1,4 @@
-"""Abre la aplicación con streamlit.testing (sin navegador) y recorre cada pestaña de «Análisis de adherencia» con cada
+"""Abre la aplicación con streamlit.testing (sin navegador) y recorre cada pestaña de «Análisis exploratorio de la BEV» con cada
 semana, más un filtro que no deja pacientes, y cada nivel del Tablero. Falla si aparece una excepción o un error.
 
 Ejecutar:  python -m unittest tests.test_paginas -v      (tarda ~1-2 minutos)

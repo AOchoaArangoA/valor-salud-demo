@@ -1,4 +1,4 @@
-"""Cálculos de la página «Análisis de adherencia» (migración del Power BI 01-reporte-adherencia_v4), sin Streamlit.
+"""Cálculos de la página «Análisis exploratorio de la BEV» (migración del Power BI 01-reporte-adherencia_v4), sin Streamlit.
 
 Cada función recibe la tabla por paciente-ojo reingreso (POR) que arma `cargar` y devuelve un DataFrame listo para
 graficar. Las reglas son las del PBI, con las correcciones acordadas en el plan:
