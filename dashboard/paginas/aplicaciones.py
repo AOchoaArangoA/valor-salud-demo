@@ -34,7 +34,7 @@ PESTANAS_PBI = {
     "1 · Dosis aplicadas": "¿Cuántas inyecciones se aplicaron en el período?",
     "2 · Dosis programadas": "¿Cuántas citas se programaron en el período?",
     "3 · Cumplimiento": "¿Los pacientes llegan en la fecha que se les programó?",
-    "4 · Visor de pacientes": "¿Cómo va un paciente-ojo en particular?",
+    "4 · Visor de pacientes": "¿Cómo han sido las aplicaciones de un paciente en particular?",
 }
 PESTANAS_EXCEL = {
     "1 · Programación": "¿Quién tiene cita programada en el rango de fechas?",
@@ -374,32 +374,103 @@ if SECCION == SECCIONES[0]:
 
     # ------------------------------------------------------------------------ 4 · Visor de pacientes
     if VISTA == "4 · Visor de pacientes":
-        pors = sorted(A["pacienteojoreingreso"].dropna().astype(str).unique())
-        c1, c2 = st.columns([1, 2])
-        buscar = c1.text_input("Buscar paciente-ojo reingreso" + (" o documento" if VER_ID else ""), key="ap-buscar", placeholder="Ej.: 9000123OD0")
+        def etiqueta_por(r) -> str:
+            ojo = {"OD": "Ojo derecho", "OI": "Ojo izquierdo"}.get(str(r["ojo"]), str(r["ojo"]))
+            rein = int(r["reingreso"]) if pd.notna(r["reingreso"]) else 0
+            return f"{ojo} · {'ingreso inicial' if rein == 0 else f'reingreso {rein}'}"
+
+        def entero(v) -> str:
+            return "" if pd.isna(v) else str(int(round(v)))
+
+        st.caption("Primero elija el paciente (por su ID o por el código paciente-ojo) y después, si quiere, uno de sus ojos o episodios. "
+                   "Se ve toda la historia del paciente, sin importar el período elegido arriba.")
+        c1, c2 = st.columns([1, 1])
+        buscar = c1.text_input("1 · Buscar paciente: ID o código paciente-ojo", key="ap-buscar", placeholder="Ej.: 9000017 o 9000017OD1").strip()
+        docs = A["numero_doc"].dropna().astype("int64").astype(str)
         if buscar:
-            b = buscar.strip().lower()
-            ok = A["pacienteojoreingreso"].astype(str).str.lower().str.contains(b, regex=False)
-            if VER_ID:
-                ok |= A["numero_doc"].astype(str).str.contains(b, regex=False)
-            pors = sorted(A.loc[ok, "pacienteojoreingreso"].astype(str).unique())
-        if not pors:
-            st.warning("Ningún paciente-ojo coincide con la búsqueda o los filtros.")
+            b = buscar.lower()
+            ok = docs.str.contains(b, regex=False) | A["pacienteojoreingreso"].astype(str).str.lower().str.contains(b, regex=False)
+            docs = docs[ok.reindex(docs.index, fill_value=False)]
+        opciones_doc = sorted(docs.unique(), key=int)
+        if not opciones_doc:
+            st.warning("Ningún paciente coincide con la búsqueda o con los filtros de diagnóstico, molécula y EAPB.")
             st.stop()
-        por = c2.selectbox(f"Paciente-ojo reingreso ({miles(len(pors))})", pors, key="ap-por")
-        x = APL[APL["pacienteojoreingreso"] == por].sort_values(["fecha_aplicacion", "con_dosis"])
-        p = x.iloc[0]
-        datos = [("Diagnóstico", p["diagnostico_apl"]), ("EAPB", p["eapb_label"]), ("Sexo", p.get("sexo", "")), ("Sede", p.get("sede", "")),
-                 ("Aplicaciones", miles(len(x))), ("Egreso", p.get("egreso_causa") if pd.notna(p.get("egreso_causa")) else "—")]
+        doc = c2.selectbox(f"Paciente (ID) · {miles(len(opciones_doc))} encontrados", opciones_doc, key="ap-doc")
+        P = APL[APL["numero_doc"].astype("Int64").astype(str) == doc].sort_values(["pacienteojoreingreso", "fecha_aplicacion", "con_dosis"])
+        regs = P.drop_duplicates("pacienteojoreingreso")[["pacienteojoreingreso", "ojo", "reingreso"]]
+        etiquetas = {r.pacienteojoreingreso: f"{etiqueta_por(r._asdict())} ({r.pacienteojoreingreso})" for r in regs.itertuples()}
+        opciones_por = ["Todos sus ojos y episodios"] + list(etiquetas)
+        exacto = next((k for k in etiquetas if k.lower() == buscar.lower()), None)
+        idx = opciones_por.index(exacto) if exacto else 0
+        ver = st.radio("2 · Ver", opciones_por, index=idx, horizontal=True, key=f"ap-por-{doc}",
+                       format_func=lambda k: k if k not in etiquetas else etiquetas[k])
+        x = P if ver == opciones_por[0] else P[P["pacienteojoreingreso"] == ver]
+        x = x.assign(registro=x["pacienteojoreingreso"].map(lambda k: etiquetas[k].split(" (")[0]))
+        p0 = P.iloc[0]
+        datos = [("Paciente", doc), ("Sexo", p0.get("sexo", "")), ("EAPB", p0["eapb_label"]), ("Sede", p0.get("sede", "")),
+                 ("Ojos / episodios", miles(len(regs))), ("Aplicaciones", miles(len(x)))]
         if VER_ID:
-            datos = [("Nombre", f"{p.get('nombres', '')} {p.get('apellidos', '')}"), ("Documento", p.get("numero_doc", ""))] + datos
+            datos = [("Nombre", f"{p0.get('nombres', '')} {p0.get('apellidos', '')}")] + datos
         st.markdown(" · ".join(f"**{k}:** {v}" for k, v in datos))
-        t = pd.DataFrame({"Dosis": x["con_dosis"], "Fecha aplicación": x["fecha_aplicacion"].map(fecha), "Molécula": x["molecula_label"],
-                          "Fecha programada (siguiente)": x["fecha_programacion"].map(fecha), "Programada en la dosis anterior": x["FechaProg_Anterior"].map(fecha),
-                          "Días frente a lo programado": x["Dias_Cumplimiento"].round().astype("Int64"),
-                          "Clasificación": x["Clasificacion_Cumplimiento"].replace("Sin dato", ""),
-                          "Semanas desde la dosis anterior": x["Semanas_Entre_Dosis"].round().astype("Int64"), "Médico": x["medico"]})
-        st.dataframe(t, hide_index=True, width="stretch")
+        resumen = x.groupby("pacienteojoreingreso").agg(Registro=("registro", "first"), Diagnóstico=("diagnostico_apl", "first"),
+                                                         Aplicaciones=("con_dosis", "size"), Primera=("fecha_aplicacion", "min"),
+                                                         Última=("fecha_aplicacion", "max"), Egreso=("egreso_causa", "first"))
+        if len(resumen) > 1:
+            resumen["Primera"], resumen["Última"] = resumen["Primera"].map(fecha), resumen["Última"].map(fecha)
+            resumen["Egreso"] = resumen["Egreso"].fillna("—")
+            st.dataframe(resumen.reset_index(drop=True), hide_index=True, width="stretch")
+        else:
+            st.markdown(f"**Diagnóstico:** {x['diagnostico_apl'].iloc[0]} · **Egreso:** "
+                        f"{x['egreso_causa'].iloc[0] if pd.notna(x['egreso_causa'].iloc[0]) else '—'}")
+
+        # línea de tiempo: cada inyección en su fecha real (color = cumplimiento) y la fecha en que estaba citada (círculo vacío)
+        carriles = list(dict.fromkeys(x["registro"]))
+        fig = go.Figure()
+        seg_x, seg_y = [], []
+        for r in x.itertuples():
+            if pd.notna(r.FechaProg_Anterior):
+                seg_x += [r.FechaProg_Anterior, r.fecha_aplicacion, None]
+                seg_y += [r.registro, r.registro, None]
+        fig.add_trace(go.Scatter(x=seg_x, y=seg_y, mode="lines", line=dict(color="#B8C2CF", width=2), hoverinfo="skip", showlegend=False))
+        xp = x[x["FechaProg_Anterior"].notna()]
+        fig.add_trace(go.Scatter(x=xp["FechaProg_Anterior"], y=xp["registro"], mode="markers", name="Fecha en que estaba citada",
+                                 marker=dict(symbol="circle-open", size=11, color="#5B6675", line=dict(width=2)),
+                                 customdata=np.c_[xp["con_dosis"]], hovertemplate="Dosis %{customdata[0]}: citada el %{x|%d/%m/%Y}<extra></extra>"))
+        clase = x["Clasificacion_Cumplimiento"].fillna("Sin dato")
+        for c in [*LA.orden_clasificacion(), "Sin dato"]:
+            g = x[clase == c]
+            if g.empty:
+                continue
+            nombre = "Primera dosis (sin cita previa)" if c == "Sin dato" else c
+            fig.add_trace(go.Scatter(x=g["fecha_aplicacion"], y=g["registro"], mode="markers+text", name=nombre, text=g["con_dosis"].astype(str),
+                                     textposition="top center", textfont=dict(size=10, color=TINTA2),
+                                     marker=dict(size=13, color=COLOR_CLASE.get(c.split(" (")[0], GRIS), line=dict(width=1, color="#fff")),
+                                     customdata=np.c_[g["con_dosis"], g["Dias_Cumplimiento"].map(entero), g["molecula_label"]],
+                                     hovertemplate="Dosis %{customdata[0]} · %{x|%d/%m/%Y}<br>" + nombre +
+                                                   " · %{customdata[1]} días frente a la cita<br>%{customdata[2]}<extra></extra>"))
+        # última cita sin aplicar: la fecha programada en la última aplicación de cada registro, si todavía no tiene una aplicación posterior
+        ult = x.sort_values("fecha_aplicacion").groupby("pacienteojoreingreso").tail(1)
+        prox = ult[ult["fecha_programacion"].notna() & ult["fecha_aplicacion_siguiente"].isna()]
+        if not prox.empty:
+            fig.add_trace(go.Scatter(x=prox["fecha_programacion"], y=prox["registro"], mode="markers", name="Cita programada sin aplicar",
+                                     marker=dict(symbol="diamond-open", size=13, color="#C0392B", line=dict(width=2)),
+                                     hovertemplate="Cita programada para el %{x|%d/%m/%Y}, sin aplicación posterior<extra></extra>"))
+        layout(fig, "Línea de tiempo de las aplicaciones", "Punto = inyección (color según el cumplimiento, número = dosis) · círculo vacío = "
+               "fecha en que estaba citada · la línea gris une la cita con la llegada · rombo = última cita sin aplicar", 170 + 70 * len(carriles),
+               yaxis=dict(title=None, type="category", categoryorder="array", categoryarray=carriles[::-1]),
+               xaxis=dict(title=None, type="date", tickformat="%m/%Y"), showlegend=True, legend=dict(orientation="h", y=-0.25, x=0))
+        mostrar(fig)
+
+        t = pd.DataFrame({"Ojo y episodio": x["registro"], "Dosis": x["con_dosis"], "Aplicación": x["fecha_aplicacion"].map(fecha),
+                          "Citada para": x["FechaProg_Anterior"].map(fecha), "Días vs cita": x["Dias_Cumplimiento"].map(entero),
+                          "Clasificación": x["Clasificacion_Cumplimiento"].replace("Sin dato", "").fillna(""),
+                          "Semanas desde la anterior": x["Semanas_Entre_Dosis"].map(lambda v: "" if pd.isna(v) else str(int(round(v)))),
+                          "Próxima cita": x["fecha_programacion"].map(fecha), "Molécula": x["molecula_label"], "Médico": x["medico"]})
+        if len(carriles) == 1:
+            t = t.drop(columns="Ojo y episodio")
+        st.dataframe(t, hide_index=True, width="stretch", height=min(560, 38 + 35 * len(t)))
+        st.caption("Días vs cita: 0 = llegó el día citado, negativo = antes, positivo = tarde. La primera dosis no tiene cita previa.")
+        descarga(f"aplicaciones_paciente_{doc}", t, "dl-visor")
 
 
 # ############################################################################ B · ALERTAS DE APLICACIONES (EXCEL)
