@@ -76,6 +76,16 @@ class TestSeguimientoAplicaciones(unittest.TestCase):
                     at = abrir("paginas/aplicaciones.py", **{"apl-seccion": self.SECCIONES[1], "vista-alertas": p, **extra})
                     self.assertEqual(problemas(at), [])
 
+    def test_visor_por_paciente_y_por_ojo(self):
+        base = {"apl-seccion": self.SECCIONES[0], "vista-apl": self.PBI[3]}
+        for buscar in ("9000036", "9000036OI1", "9000017OD1", ""):
+            with self.subTest(buscar=buscar):
+                at = abrir("paginas/aplicaciones.py", **base, **{"ap-buscar": buscar})
+                self.assertEqual(problemas(at), [])
+                self.assertEqual(len(at.get("plotly_chart")), 1, "falta la línea de tiempo")
+        at = abrir("paginas/aplicaciones.py", **base, **{"ap-buscar": "no-existe"})
+        self.assertTrue(any("Ningún paciente" in w.body for w in at.warning))
+
     def test_graficos_en_las_pestanas_del_pbi(self):
         for p in self.PBI[:3]:
             with self.subTest(pestana=p):
