@@ -24,6 +24,59 @@ CLAVE_OJO = ["pacienteojo", "pacienteojoreingreso"]
 
 
 # =========================================================================== pacientes
+# =========================================================================== reglas del diccionario de variables
+def _norm(serie: pd.Series) -> pd.Series:
+    """Texto comparable: sin tildes, minúsculas y sin espacios a los lados («Aplicación intravítrea» = «aplicacion intravitrea»)."""
+    return (serie.astype("string").str.normalize("NFKD").str.encode("ascii", "ignore").str.decode("ascii")
+            .str.strip().str.lower())
+
+
+def solo_inyecciones(df_apl: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
+    """Solo las aplicaciones intravítreas cuentan como inyección. Sin columna tipo_tto, o vacía, se usan todas."""
+    if "tipo_tto" not in df_apl.columns or df_apl["tipo_tto"].isna().all():
+        log.warning("aplicaciones: sin tipo_tto; todas las filas se cuentan como inyección")
+        return df_apl, 0
+    validos = set(_norm(pd.Series(config.TIPOS_TTO_INYECCION)))
+    ok = _norm(df_apl["tipo_tto"]).isin(validos).fillna(False).astype(bool)
+    excluidas = int((~ok).sum())
+    if excluidas:
+        log.info("aplicaciones: %d filas de otros tratamientos no se cuentan como inyección", excluidas)
+    return df_apl[ok].copy(), excluidas
+
+
+def completar_consecutivo(df_apl: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
+    """con_dosis = orden de la aplicación por fecha dentro de cada paciente-ojo reingreso. Si el formulario lo trae se
+    respeta; se calcula donde falta (o en todas las filas si la columna no viene)."""
+    df_apl = df_apl.copy()
+    orden = ["pacienteojoreingreso", "fecha_aplicacion"] + (["id_registro"] if "id_registro" in df_apl.columns else [])
+    calc = df_apl.sort_values(orden, kind="stable").groupby("pacienteojoreingreso").cumcount() + 1
+    if "con_dosis" not in df_apl.columns:
+        df_apl["con_dosis"] = calc
+        log.info("aplicaciones: con_dosis calculado para las %d aplicaciones", len(df_apl))
+        return df_apl, len(df_apl)
+    faltan = df_apl["con_dosis"].isna()
+    if faltan.any():
+        df_apl.loc[faltan, "con_dosis"] = calc[faltan]
+        log.info("aplicaciones: con_dosis calculado en %d filas sin dato", int(faltan.sum()))
+    distintos = int((df_apl["con_dosis"] != calc).sum())
+    if distintos:
+        log.warning("aplicaciones: %d filas con con_dosis distinto al orden de las fechas (se respeta el del formulario)", distintos)
+    return df_apl, int(faltan.sum())
+
+
+def solo_av_corregida(df_cons: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
+    """Consultas que entran a los cálculos de agudeza visual: solo AV corregida. Sin av_tipo, o vacío, se usan todas."""
+    if "av_tipo" not in df_cons.columns or df_cons["av_tipo"].isna().all():
+        log.warning("consultas: sin av_tipo; se usan todas las agudezas visuales")
+        return df_cons, 0
+    validos = set(_norm(pd.Series(config.AV_TIPOS_VALIDOS)))
+    ok = _norm(df_cons["av_tipo"]).isin(validos).fillna(False).astype(bool)
+    excluidas = int((~ok).sum())
+    if excluidas:
+        log.info("consultas: %d agudezas visuales no corregidas (o sin tipo) quedan fuera de los cálculos de AV", excluidas)
+    return df_cons[ok].copy(), excluidas
+
+
 def preparar_pacientes(df_ptes: pd.DataFrame, df_lb: pd.DataFrame) -> pd.DataFrame:
     """CELDAS 4-17: línea base + datos del paciente, grupo de edad y AV especial."""
     exigir_columnas(df_lb, ["numero_doc", "pacienteojoreingreso", "dx_fecha", "dx_ppal", "av_num"], "lineabase")
@@ -371,13 +424,16 @@ def transformar_bev(datos: Dict[str, pd.DataFrame]) -> Dict[str, pd.DataFrame]:
     pacientes = preparar_pacientes(datos["pacientes"], df_lb)
 
     log.info("Adherencia y aplicaciones")
+    df_apl, _ = solo_inyecciones(df_apl)
+    df_apl, _ = completar_consecutivo(df_apl)
     adherencia, df_apl = consolidar_adherencia(df_apl)
     oportunidad = calcular_oportunidad_aplicacion(df_apl)
 
     log.info("Evolución de AV")
     fechas = _fechas_importantes(df_apl, df_lb)
     consultas = preparar_consultas(datos["consultas"], fechas)
-    ev_av = construir_evolucion_av(consultas)
+    consultas_av, _ = solo_av_corregida(consultas)       # la endoftalmitis y los costos usan todas las consultas
+    ev_av = construir_evolucion_av(consultas_av)
 
     log.info("Evolución de OCT y respondedor")
     ev_oct = construir_evolucion_oct(datos["ayudas"], fechas)
