@@ -28,6 +28,12 @@ def diagnosticar_insumos(datos) -> dict:
         "oct_irf_distintos": int(ayu["oct_irf"].nunique()),
         "fecha_programacion_completa_pct": pct(apl["fecha_programacion"]),
     }
+    from .transform_bev import solo_av_corregida, solo_inyecciones
+    dq["aplicaciones_no_intravitreas"] = solo_inyecciones(apl)[1]
+    dq["con_dosis_calculado"] = int(apl["con_dosis"].isna().sum()) if "con_dosis" in apl.columns else len(apl)
+    cons = datos["consultas"]
+    dq["av_tipo_disponible"] = "av_tipo" in cons.columns and not cons["av_tipo"].isna().all()
+    dq["consultas_av_no_corregida"] = solo_av_corregida(cons)[1]
     dq["retina_seca_evaluable"] = dq["oct_srf_completo_pct"] >= 5 and dq["oct_irf_distintos"] > 1
     dq["cumplimiento_programacion_evaluable"] = dq["fecha_programacion_completa_pct"] >= 5
     for clave, ok in (("retina seca / respondedor", dq["retina_seca_evaluable"]),

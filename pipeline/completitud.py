@@ -54,7 +54,7 @@ def _pct(a: int, b: int) -> Optional[float]:
 def calcular(datos: Dict[str, pd.DataFrame]) -> Dict:
     hojas: List[Dict] = []
     for hoja, df in datos.items():
-        obligatorias = set(config.COLUMNAS_REQUERIDAS.get(hoja, []))
+        obligatorias = set(config.COLUMNAS_REQUERIDAS.get(hoja, [])) | set(config.COLUMNAS_OBLIGATORIAS_DICCIONARIO.get(hoja, []))
         columnas = []
         for col in df.columns:
             serie = df[col]

@@ -66,12 +66,26 @@ COLUMNAS_REQUERIDAS: Dict[str, List[str]] = {
     "pacientes": ["numero_doc", "edad"],
     "lineabase": ["numero_doc", "pacienteojoreingreso", "ojo", "reingreso", "dx_fecha", "dx_ppal", "av_num"],
     "aplicaciones": ["pacienteojoreingreso", "pacienteojo", "numero_doc", "ojo", "reingreso", "fecha_aplicacion",
-                     "fecha_programacion", "molecula", "dx_ppal_desc", "con_dosis", "tipo_tto"],
+                     "fecha_programacion", "molecula", "dx_ppal_desc", "tipo_tto"],
     "consultas": ["pacienteojoreingreso", "numero_doc", "ojo", "reingreso", "fecha_consulta", "agu_vis",
                   "endoftalmitis", "tipo_consulta"],
     "ayudas": ["pacienteojoreingreso", "numero_doc", "ojo", "reingreso", "fecha_ayuda", "oct", "oct_irf", "oct_srf", "tipo_ayuda"],
     "calidadvida": ["numero_doc", "nro_encuesta", "fechaencuesta"],
 }
+
+# Obligatorias según el diccionario de variables (revisión del experto, 3-dic-2026) que el proceso tolera si faltan:
+# se marcan como obligatorias en el reporte de completitud, pero no detienen la ejecución.
+COLUMNAS_OBLIGATORIAS_DICCIONARIO: Dict[str, List[str]] = {
+    "lineabase": ["av_tipo"],
+    "consultas": ["av_tipo"],
+}
+# Reglas del diccionario de variables (3-dic-2026):
+#  - solo la «Aplicación intravítrea» cuenta como inyección (adherencia, cumplimiento, consecutivo, inyecciones por año);
+#    los costos siguen usando todos los tipos de tratamiento;
+#  - para los cálculos de agudeza visual solo se usa la AV «Corregido». Si la columna av_tipo no viene o viene vacía,
+#    se usan todas las AV (como hasta ahora) y queda un aviso en el log y en la calidad del insumo.
+TIPOS_TTO_INYECCION = ["Aplicación intravítrea"]
+AV_TIPOS_VALIDOS = ["Corregido"]
 
 # Columnas a tipar al leer el .xlsm (en Excel llegan mezcladas con texto/'' ; en los CSV originales no)
 FECHAS: Dict[str, List[str]] = {
