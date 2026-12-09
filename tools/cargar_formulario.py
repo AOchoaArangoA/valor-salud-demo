@@ -42,6 +42,8 @@ def _argumentos(argv=None) -> argparse.Namespace:
     ap.add_argument("--recordar", action="store_true", help="Actualiza la fuente guardada con estos valores (la primera vez se guarda sola).")
     ap.add_argument("--sin-preguntas", action="store_true", help="Para cargas programadas: no abre ventanas ni pregunta en la consola.")
     ap.add_argument("--abrir", action="store_true", help="Al terminar, pregunta si se abre el tablero.")
+    ap.add_argument("--solo-anclar", action="store_true",
+                    help="Guarda la fuente y los datos del prestador sin cargar nada (lo usa el instalador).")
     ap.add_argument("--mostrar", action="store_true", help="Muestra la fuente recordada y sale.")
     ap.add_argument("--forzar", action="store_true", help="Carga el libro aunque ese mismo archivo ya se haya cargado.")
     return ap.parse_args(argv)
@@ -74,6 +76,32 @@ def ya_cargado(datos: Path, prestador_slug: str, libro: Path) -> str | None:
     return None
 
 
+def anclar(datos: Path, ruta_fuente: Path, valores: dict) -> int:
+    """Guarda la fuente sin cargar. La ruta debe existir; una carpeta todavía vacía se acepta con aviso (el formulario
+    puede llegar después, p. ej. en un servidor)."""
+    fuente = Path(valores["fuente"])
+    if not fuente.exists():
+        print(f"NO SE ANCLÓ: no existe la ruta {fuente}")
+        return 1
+    if fuente.is_file():
+        elegir_libro(fuente)                       # valida la extensión
+        print(f"Formulario anclado: {fuente}")
+    else:
+        libros = [p for p in fuente.iterdir() if p.is_file() and p.suffix.lower() in EXT_LIBRO and not p.name.startswith("~$")]
+        if libros:
+            print(f"Carpeta anclada: {fuente} (hoy tiene {len(libros)} libro(s); se usará el más reciente)")
+        else:
+            print(f"Carpeta anclada: {fuente} (todavía sin formularios: se cargará cuando llegue uno)")
+    if not all(valores.get(k) for k in ("prestador", "version", "usuario")):
+        print("NO SE ANCLÓ: faltan el prestador, la versión o quién carga.")
+        return 1
+    datos.mkdir(parents=True, exist_ok=True)
+    valores["recordado_el"] = f"{date.today():%Y-%m-%d}"
+    ruta_fuente.write_text(json.dumps(valores, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Prestador {valores['prestador']} · versión {valores['version']} · carga {valores['usuario']}")
+    return 0
+
+
 def _pedir_archivo() -> str:
     """Sin fuente indicada ni recordada: ventana para elegir el libro; si no hay entorno gráfico, se pregunta en la consola."""
     try:
@@ -96,7 +124,7 @@ def main(argv=None) -> int:
     sys.path.insert(0, str(ROOT))
     from pipeline import config, ingest  # después de fijar VLM_DATA_ROOT: config la lee al importarse
 
-    datos = config.DATA_ROOT
+    datos = Path(os.environ["VLM_DATA_ROOT"]) if args.datos else config.DATA_ROOT
     ruta_fuente = datos / ARCHIVO_FUENTE
     guardada = json.loads(ruta_fuente.read_text(encoding="utf-8")) if ruta_fuente.is_file() else {}
     if args.mostrar:
@@ -126,7 +154,14 @@ def main(argv=None) -> int:
         "ecv": args.ecv or guardada.get("ecv"),
         "costos": args.costos or guardada.get("costos"),
     }
-    libro = elegir_libro(Path(valores["fuente"]))
+    if args.solo_anclar:
+        return anclar(datos, ruta_fuente, valores)
+    carpeta = Path(valores["fuente"])
+    if args.sin_preguntas and carpeta.is_dir() and not any(
+            p.suffix.lower() in EXT_LIBRO and not p.name.startswith("~$") for p in carpeta.iterdir() if p.is_file()):
+        print(f"Todavía no hay formularios en {carpeta}: no hay nada que cargar.")
+        return 0
+    libro = elegir_libro(carpeta)
     print(f"Formulario: {libro}\nPrestador: {valores['prestador']} · versión {valores['version']} · carga {valores['usuario']}")
     print(f"Carpeta de datos: {datos}\n")
 
@@ -146,7 +181,7 @@ def main(argv=None) -> int:
             libro=libro.read_bytes(), libro_nombre=libro.name,
             ecv=ecv.read_bytes() if ecv else None, ecv_nombre=ecv.name if ecv else "ecv.xlsx",
             costos_modo="archivo" if costos else "libro", costos=costos.read_bytes() if costos else None,
-            costos_nombre=costos.name if costos else "costos.xlsx",
+            costos_nombre=costos.name if costos else "costos.xlsx", raiz=datos,
             en_vivo=lambda linea: print(linea, flush=True))
     except ingest.CargaError as e:
         print(f"\nNO SE CARGÓ: {e}")

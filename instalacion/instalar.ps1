@@ -23,6 +23,9 @@ param(
     [string]$Destino = "",
     [string]$Datos = "",
     [int]$Puerto = 8501,
+    [string]$Formulario = "",
+    [string]$Prestador = "",
+    [string]$VersionFormulario = "5.4.0",
     [switch]$SinPreguntas,
     [switch]$SinVerificacion
 )
@@ -93,9 +96,33 @@ if ($esServidor) {
     Write-Host "Responda o presione Enter para aceptar el valor entre corchetes."
     $Destino = Preguntar "Carpeta de instalación" $Destino
     if (-not $Datos) { $Datos = Preguntar "Carpeta de datos (debe tener respaldo)" (Join-Path $Destino "datos") }
-    $carpetaFormulario = Preguntar "Carpeta donde llegará el formulario cada mes (Enter para omitir)" ""
 }
 if (-not $Datos) { $Datos = Join-Path $Destino "datos" }
+
+# ---- formulario anclado: dónde lo deja el prestador cada mes (archivo o carpeta)
+Write-Host ""
+Write-Host "¿Dónde quedará el formulario del prestador cada mes?" -ForegroundColor Cyan
+Write-Host "  Escriba la ruta de la carpeta (o del archivo), o arrástrela a esta ventana y presione Enter."
+if ($esServidor) { Write-Host "  Si es una carpeta de red, el servidor (su cuenta de equipo) debe poder leerla." }
+Write-Host "  Enter sin escribir nada: se omite y se elige el archivo en la primera carga."
+for ($i = 0; $i -lt 3; $i++) {
+    if ($Formulario -or $SinPreguntas) { break }
+    $r = Preguntar "Ruta del formulario" ""
+    if (-not $r) { break }
+    if (Test-Path -LiteralPath $r) { $Formulario = (Resolve-Path -LiteralPath $r).Path; break }
+    if ($esServidor -and (Preguntar "La carpeta $r no existe. ¿Crearla?" "S") -match "^[sS]") {
+        New-Item -ItemType Directory -Force -Path $r | Out-Null
+        $Formulario = (Resolve-Path -LiteralPath $r).Path
+        break
+    }
+    Write-Host "  No encuentro $r. Revise la ruta e intente de nuevo." -ForegroundColor Yellow
+}
+if ($Formulario) {
+    for ($i = 0; $i -lt 3 -and -not $Prestador; $i++) { $Prestador = Preguntar "Nombre corto del prestador (p. ej. imevi)" "" }
+    $VersionFormulario = Preguntar "Versión del formulario" $VersionFormulario
+    $quienCarga = "carga automática del servidor"
+    if (-not $esServidor) { $quienCarga = Preguntar "Su nombre (queda registrado en cada carga)" $env:USERNAME }
+}
 Write-Host ""
 Write-Host "  Se instala en:  $Destino"
 Write-Host "  Datos en:       $Datos"
@@ -126,6 +153,10 @@ Get-ScheduledTask -TaskName "ValorSalud" -ErrorAction SilentlyContinue | Stop-Sc
 # /MIR deja app\ igual al paquete; /XF .env conserva la configuración de una instalación anterior
 robocopy (Join-Path $Paquete "app") $app /MIR /XF .env /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "No se pudo copiar la aplicación (robocopy, código $LASTEXITCODE)." }
+# formulario sintético de prueba dentro de la instalación, para «Verificar instalación» en cualquier momento
+if (Test-Path (Join-Path $Paquete "prueba")) {
+    robocopy (Join-Path $Paquete "prueba") (Join-Path $app "instalacion\prueba") /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+}
 $global:LASTEXITCODE = 0
 Write-Host "  Listo."
 
@@ -199,7 +230,7 @@ Escribir-Utf8 (Join-Path $Destino "Abrir tablero.bat") ((@(
     "$verificarPuerto",
     "if %errorlevel%==0 goto abrir",
     "if %intentos% lss 60 goto esperar",
-    "echo El tablero no arranco en 2 minutos. Revise la ventana minimizada «Valor en Salud» en la barra de tareas.",
+    "echo El tablero no arranco en 2 minutos. Revise la ventana minimizada 'Valor en Salud' en la barra de tareas.",
     "pause",
     "exit /b 1",
     ":abrir",
@@ -209,6 +240,14 @@ Escribir-Utf8 (Join-Path $Destino "Cargar formulario.bat") ((@(
     "@echo off",
     "title Valor en Salud - Cargar formulario",
     "`"%~dp0venv\Scripts\python.exe`" `"%~dp0app\tools\cargar_formulario.py`" --abrir %*",
+    "echo.",
+    "pause"
+) -join "`r`n") + "`r`n")
+Escribir-Utf8 (Join-Path $Destino "Verificar instalacion.bat") ((@(
+    "@echo off",
+    "chcp 65001 >nul",
+    "title Valor en Salud - Verificar instalación",
+    "`"%~dp0venv\Scripts\python.exe`" `"%~dp0app\instalacion\verificar_instalacion.py`" --prueba `"%~dp0app\instalacion\prueba`" --sin-puerto",
     "echo.",
     "pause"
 ) -join "`r`n") + "`r`n")
@@ -228,12 +267,22 @@ if ($esServidor) {
     Acceso "Valor en Salud" (Join-Path $Destino "Abrir tablero.bat") @($escritorio, $menu) -Minimizado
     Acceso "Valor en Salud - Cargar formulario" (Join-Path $Destino "Cargar formulario.bat") @($escritorio, $menu)
 }
+Acceso "Verificar instalación" (Join-Path $Destino "Verificar instalacion.bat") @($menu)
 Acceso "Desinstalar Valor en Salud" (Join-Path $Destino "Desinstalar.bat") @($menu)
 Write-Host "  Accesos creados en el escritorio y en el menú Inicio."
 
-# ---------------------------------------------------------------- 6. Servicio (solo servidor)
+# ---------------------------------------------------------------- 6. Formulario anclado y servicio
+Paso 6 "Formulario anclado y servicio"
+$anclado = $false
+if ($Formulario) {
+    & $vpy (Join-Path $app "tools\cargar_formulario.py") --solo-anclar --sin-preguntas --fuente $Formulario `
+        --prestador $Prestador --version $VersionFormulario --usuario $quienCarga
+    $anclado = ($LASTEXITCODE -eq 0)
+    if (-not $anclado) { Write-Host "  No se pudo anclar el formulario: se elegirá en la primera carga." -ForegroundColor Yellow }
+} else {
+    Write-Host "  Sin ruta del formulario: se elegirá en la primera carga."
+}
 if ($esServidor) {
-    Paso 6 "Servicio, firewall y carga automática"
     $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
         -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
     $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Limited
@@ -247,20 +296,12 @@ if ($esServidor) {
     Write-Host "  Servicio «ValorSalud» activo: arranca solo con el servidor y se reinicia si falla."
     Write-Host "  Firewall: puerto $Puerto abierto para la red interna."
 
-    if ($carpetaFormulario) {
-        New-Item -ItemType Directory -Force -Path $carpetaFormulario | Out-Null
-        $prestador = Preguntar "Nombre corto del prestador (p. ej. imevi)" ""
-        $version = Preguntar "Versión del formulario" "5.4.0"
-        $fuente = @{ fuente = $carpetaFormulario; prestador = $prestador; version = $version; usuario = "carga automática del servidor";
-                     ecv = $null; costos = $null; recordado_el = (Get-Date -Format "yyyy-MM-dd") }
-        Escribir-Utf8 (Join-Path $Datos "fuente_formulario.json") ($fuente | ConvertTo-Json)
+    if ($anclado) {
         $accionCarga = New-ScheduledTaskAction -Execute $vpy -WorkingDirectory $app -Argument "tools\cargar_formulario.py --sin-preguntas"
         Register-ScheduledTask -TaskName "ValorSalud - Carga diaria" -Action $accionCarga -Trigger (New-ScheduledTaskTrigger -Daily -At "05:30") `
             -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 2)) -Principal $principal -Force | Out-Null
-        Write-Host "  Carga automática: cada día a las 5:30 se procesa el formulario más reciente de $carpetaFormulario (si es nuevo)."
+        Write-Host "  Carga automática: cada día a las 5:30 se procesa el formulario más reciente de $Formulario (si es nuevo)."
     }
-} else {
-    Paso 6 "Servicio: no aplica en la instalación local"
 }
 
 # ---------------------------------------------------------------- 7. Verificación
@@ -293,7 +334,7 @@ if ($esServidor) {
     if (-not $SinPreguntas) {
         $r = Read-Host "  ¿Cargar ahora el formulario del prestador? [S/n]"
         if ($r -eq "" -or $r -match "^[sS]") {
-            & $vpy (Join-Path $app "tools\cargar_formulario.py")
+            & $vpy (Join-Path $app "tools\cargar_formulario.py")   # con la ruta anclada no pregunta nada
         }
     }
     Start-Process (Join-Path $Destino "Abrir tablero.bat") -WindowStyle Minimized

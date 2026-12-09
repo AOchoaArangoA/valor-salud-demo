@@ -55,5 +55,35 @@ class TestCargarFormulario(unittest.TestCase):
         self.assertIsNone(C.ya_cargado(self.tmp / "datos", "otro", libro))
 
 
+class TestAnclar(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.datos = self.tmp / "datos"
+        self.ruta = self.datos / C.ARCHIVO_FUENTE
+        self.valores = {"prestador": "imevi", "version": "5.4.0", "usuario": "Ana"}
+
+    def test_ruta_inexistente_no_se_ancla(self):
+        self.assertEqual(C.anclar(self.datos, self.ruta, {**self.valores, "fuente": str(self.tmp / "no_existe")}), 1)
+        self.assertFalse(self.ruta.exists())
+
+    def test_carpeta_vacia_se_ancla(self):
+        carpeta = self.tmp / "Formularios"
+        carpeta.mkdir()
+        self.assertEqual(C.anclar(self.datos, self.ruta, {**self.valores, "fuente": str(carpeta)}), 0)
+        guardado = json.loads(self.ruta.read_text(encoding="utf-8"))
+        self.assertEqual((guardado["fuente"], guardado["prestador"]), (str(carpeta), "imevi"))
+
+    def test_faltan_datos_del_prestador(self):
+        carpeta = self.tmp / "F"
+        carpeta.mkdir()
+        self.assertEqual(C.anclar(self.datos, self.ruta, {"fuente": str(carpeta), "prestador": "", "version": "5.4.0", "usuario": "Ana"}), 1)
+
+    def test_carga_programada_con_carpeta_vacia_no_falla(self):
+        carpeta = self.tmp / "F"
+        carpeta.mkdir()
+        C.anclar(self.datos, self.ruta, {**self.valores, "fuente": str(carpeta)})
+        self.assertEqual(C.main(["--datos", str(self.datos), "--sin-preguntas"]), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
