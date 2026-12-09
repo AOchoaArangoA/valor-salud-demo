@@ -6,7 +6,9 @@ Se ejecuta ANTES de la visita, en un equipo con internet y Python (cualquier sis
 
 El paquete queda así (cópielo a una USB o compártalo):
     paquete_ValorSalud_<fecha>/
-      INSTALAR.bat              doble clic en el equipo destino
+      Instalar en este PC.bat   doble clic: instalación local (sin administrador)
+      Instalar en servidor.bat  doble clic: instalación en servidor (pide administrador)
+      certificado/              opcional: cert.pem y key.pem para HTTPS en servidor
       LEEME_INSTALACION.md      pasos y solución de problemas
       app/                      la aplicación (sin datos de prestadores)
       wheels/                   librerías de Python para Windows (instalación sin internet)
@@ -77,11 +79,30 @@ def descargar_python(destino: Path, version: str) -> None:
 
 
 def escribir_lanzador(destino: Path) -> None:
-    bat = ("@echo off\r\n"
-           "rem Instala Valor en Salud - Retina desde este paquete (no necesita internet).\r\n"
-           "powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0app\\instalacion\\instalar.ps1\" -Paquete \"%~dp0.\" %*\r\n"
-           "pause\r\n")
-    (destino / "INSTALAR.bat").write_bytes(bat.encode("ascii"))
+    """Dos instaladores de doble clic en la raíz del paquete; el de servidor pide permisos de administrador solo."""
+    local = ("@echo off\r\n"
+             "rem Instala Valor en Salud - Retina en este PC. No necesita internet ni permisos de administrador.\r\n"
+             "powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0app\\instalacion\\instalar.ps1\" -Paquete \"%~dp0.\" -Modo Local %*\r\n"
+             "pause\r\n")
+    servidor = ("@echo off\r\n"
+                "rem Instala Valor en Salud - Retina en un servidor: servicio que arranca solo, firewall y carga automatica.\r\n"
+                "net session >nul 2>&1\r\n"
+                "if %errorlevel% neq 0 (\r\n"
+                "  echo Se piden permisos de administrador...\r\n"
+                "  powershell -NoProfile -Command \"Start-Process -FilePath '%~f0' -Verb RunAs\"\r\n"
+                "  exit /b\r\n"
+                ")\r\n"
+                "powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0app\\instalacion\\instalar.ps1\" -Paquete \"%~dp0.\" -Modo Servidor %*\r\n"
+                "pause\r\n")
+    (destino / "Instalar en este PC.bat").write_bytes(local.encode("ascii"))
+    (destino / "Instalar en servidor.bat").write_bytes(servidor.encode("ascii"))
+    cert = destino / "certificado"
+    cert.mkdir()
+    (cert / "LEEME.txt").write_text(
+        "Opcional, solo para la instalacion en servidor.\r\n"
+        "Para que la aplicacion use HTTPS, copie aqui el certificado interno en formato PEM con estos nombres:\r\n"
+        "  cert.pem  (certificado)\r\n  key.pem   (clave privada)\r\n"
+        "Sin estos archivos la aplicacion funciona con http dentro de la red interna.\r\n", encoding="ascii")
     shutil.copy2(ROOT / "instalacion" / "LEEME_INSTALACION.md", destino / "LEEME_INSTALACION.md")
 
 

@@ -1,113 +1,115 @@
 # Instalación de Valor en Salud · Retina
 
-Guía para instalar la aplicación en el equipo de un prestador, cargar su formulario y, si se requiere, dejarla en un servidor propio. Todo funciona sin internet desde el paquete.
+Todo se hace con doble clic. No necesita internet ni conocimientos técnicos.
 
-## 1. Qué llevar a la reunión
-
-| Llevar | Para qué |
+| Quiero… | Haga doble clic en… |
 |---|---|
-| USB con el paquete `paquete_ValorSalud_<fecha>` (carpeta y .zip) | Instalar sin internet: trae la aplicación, las librerías, Python y un formulario de prueba |
-| Portátil con el mismo paquete y la app abierta | Plan B si el equipo del prestador no permite instalar; demostración |
-| Esta guía y la ficha técnica para TICs | Requisitos del servidor y respuestas técnicas |
-| Huella del paquete (`SHA256SUMS.txt`) | Comprobar que el paquete llegó completo |
+| Usar la aplicación en este PC | **Instalar en este PC** (carpeta del paquete) |
+| Dejarla en un servidor para varias personas | **Instalar en servidor** (carpeta del paquete) |
+| Ver el tablero | **Valor en Salud** (escritorio) · en servidor: la dirección que muestra el instalador |
+| Cargar el formulario del mes | **Valor en Salud - Cargar formulario** (escritorio) |
+| Quitar la aplicación | **Desinstalar Valor en Salud** (menú Inicio) |
 
-Información que hay que pedirle al prestador ese día:
+Antes de empezar, copie la carpeta del paquete al disco del equipo (no la abra desde la USB ni desde una unidad de red). Si recibió el .zip: clic derecho → Propiedades → marque «Desbloquear» → Aceptar, y luego extraiga.
 
-- Nombre corto del prestador (por ejemplo `imevi`) y versión de su formulario.
-- Dónde quedará el formulario cada mes: archivo o carpeta (local o compartida). Esa ruta se «ancla».
-- Quién carga el formulario y quién consulta el tablero.
-- El archivo de calidad de vida (ECV), si lo tienen, y la tabla maestra de costos diligenciada.
-- Para servidor: cuenta de servicio, carpeta de datos con respaldo, certificado interno, nombre en el DNS interno y grupo del directorio con los usuarios autorizados.
+## 1. Instalación en un PC
 
-Decisiones para tomar con ellos: PIN para cargar formularios y PIN para ver nombres y documentos.
+1. Doble clic en **Instalar en este PC**. No pide permisos de administrador ni hace preguntas.
+2. Espere de 3 a 5 minutos. Verá siete pasos y una verificación automática con un formulario de prueba.
+3. Al final pregunta **«¿Cargar ahora el formulario del prestador?»**. Responda S y elija el archivo en la ventana que se abre (vea la sección 2).
+4. El tablero se abre solo en el navegador.
 
-## 2. Antes de la reunión
+Quedan dos accesos en el escritorio y en el menú Inicio:
 
-1. En un equipo con internet y Python, desde la carpeta del proyecto:
-   ```
-   python instalacion/preparar_paquete.py
-   ```
-   Crea `paquete_ValorSalud_<fecha>` y su `.zip` (unos 120 MB). Con `--sin-python` no incluye el instalador de Python.
-2. Pruebe el paquete en un PC con Windows: `INSTALAR.bat -Destino C:\ValorSaludPrueba`. Al final debe decir «TODO EN ORDEN».
-3. Copie la carpeta y el .zip a la USB.
+- **Valor en Salud**: abre el tablero. Mientras está abierto queda una ventana minimizada en la barra de tareas; al cerrarla se apaga el tablero.
+- **Valor en Salud - Cargar formulario**: carga un formulario nuevo.
 
-## 3. Instalación local (un PC)
+La aplicación queda en `%LOCALAPPDATA%\ValorSalud` y los datos en `%LOCALAPPDATA%\ValorSalud\datos`.
 
-No necesita permisos de administrador ni internet.
+## 2. Cargar el formulario
 
-1. Copie la carpeta del paquete al equipo (por ejemplo al escritorio). Si copió el .zip: clic derecho → Propiedades → «Desbloquear» antes de extraer.
-2. Doble clic en `INSTALAR.bat`. Por defecto instala en `C:\ValorSalud` y deja los datos en `C:\ValorSalud\datos`. Para otras rutas, desde una consola en la carpeta del paquete:
-   ```
-   INSTALAR.bat -Destino D:\ValorSalud -Datos E:\DatosValorSalud -Prestador imevi
-   ```
-3. El instalador usa Python 3.11 o 3.12 si ya está; si no, instala el del paquete solo para este usuario y dentro de la carpeta destino. Luego instala las librerías, crea la configuración (`app\.env`) y los accesos del escritorio.
-4. Al final verifica la instalación con el formulario de prueba sintético en una carpeta temporal: no deja datos de prueba.
+**La primera vez**, doble clic en **Valor en Salud - Cargar formulario**:
 
-Quedan dos accesos en el escritorio:
+1. Elija el libro del formulario (`.xlsm` o `.xlsx`) en la ventana.
+2. Responda tres preguntas: nombre corto del prestador (por ejemplo `imevi`), versión del formulario (Enter acepta 5.4.0) y su nombre.
+3. Espere cerca de un minuto. Al terminar pregunta si abre el tablero.
 
-- **Valor en Salud - Tablero**: abre la aplicación en el navegador (`http://localhost:8501`). Cerrar la ventana negra la detiene.
-- **Valor en Salud - Cargar formulario**: carga el formulario y ejecuta el pipeline.
+La aplicación recuerda el archivo y las respuestas. **Las siguientes veces** basta con reemplazar el formulario en la misma ruta y hacer doble clic en el acceso: no pregunta nada. Si el archivo no cambió desde la última carga, avisa y no lo vuelve a procesar.
 
-## 4. Anclar el formulario y ejecutar el pipeline
+Cada carga queda guardada como una versión nueva y se puede elegir en el tablero, en «Corrida de datos». También se puede cargar desde la aplicación, en la página «Pipeline de datos».
 
-La primera vez, indique la fuente y los datos del prestador con `-Recordar`:
+## 3. Instalación en un servidor
 
-```
-powershell -ExecutionPolicy Bypass -File C:\ValorSalud\cargar_formulario.ps1 -Fuente "\\servidor\compartida\Formularios" -Prestador imevi -Version 5.4.0 -Usuario "Nombre Apellido" -Recordar
-```
+1. Doble clic en **Instalar en servidor**. Windows pide permisos de administrador: acepte.
+2. Responda tres preguntas (Enter acepta lo que está entre corchetes):
+   - **Carpeta de instalación** (`C:\ValorSalud`).
+   - **Carpeta de datos**: elija una que esté incluida en los respaldos del servidor.
+   - **Carpeta donde llegará el formulario cada mes**: opcional. Si la indica, también pide el nombre corto del prestador y la versión, y el servidor carga solo el formulario nuevo cada día a las 5:30.
+3. Espere de 3 a 5 minutos. Al final muestra la **dirección para los usuarios**, por ejemplo `http://servidor-retina.clinica.local:8501`. Compártala: se abre en cualquier navegador de la red interna, sin instalar nada.
 
-- `-Fuente` puede ser el libro (`.xlsm`/`.xlsx`) o una carpeta: en una carpeta se toma el libro más reciente.
-- Con `-Recordar` la fuente queda guardada en `<datos>\fuente_formulario.json`. Las siguientes cargas son doble clic en «Cargar formulario», sin parámetros.
-- Si el mismo archivo ya se cargó, no se vuelve a procesar (`-Forzar` lo carga de nuevo).
-- Opcionales: `-Ecv <archivo>` (calidad de vida) y `-Costos <archivo>` (tabla de costos aparte; sin ella se usa la hoja `maestra_costos` del formulario).
-- `-Mostrar` muestra la fuente anclada.
+Lo que deja configurado:
 
-Cada carga queda como una versión nueva en `<datos>\raw` y `<datos>\processed`, con su log en `<datos>\logs`. El tablero la muestra en «Corrida de datos». También se puede cargar desde la página «Pipeline de datos» de la aplicación.
+- Un servicio «ValorSalud» que arranca con el servidor y se reinicia si falla.
+- El puerto 8501 abierto en el firewall solo para la red interna (dominio y privada).
+- El acceso «Valor en Salud - Cargar formulario» en el escritorio del servidor, para cargas manuales.
 
-## 5. Servidor propio
+**HTTPS (opcional).** Antes de instalar, copie el certificado interno en la carpeta `certificado` del paquete como `cert.pem` y `key.pem`. El instalador lo detecta y la dirección queda con `https://`.
 
-### Windows Server + IIS
+**Carga automática desde una carpeta de red.** El servicio corre con la cuenta del sistema. Si la carpeta del formulario está en otro equipo, TICs debe dar permiso de lectura a la cuenta del servidor, o se usa una carpeta local del servidor.
 
-1. Instale con `INSTALAR.bat -Destino C:\ValorSalud -Datos <carpeta de datos con respaldo> -SinAccesosEnEscritorio`.
-2. En PowerShell como administrador, registre el servicio con la cuenta de servicio:
-   ```
-   powershell -ExecutionPolicy Bypass -File C:\ValorSalud\app\instalacion\servidor\instalar_servicio.ps1 -Destino C:\ValorSalud -Cuenta "DOMINIO\svc_valorsalud"
-   ```
-   Queda una tarea «ValorSalud» que arranca con el equipo, se reinicia si falla y escucha solo en `127.0.0.1:8501`. Dé a la cuenta lectura en `C:\ValorSalud` y lectura y escritura en la carpeta de datos.
-3. Publique con IIS usando `servidor\iis-web.config` (instrucciones dentro del archivo): WebSocket Protocol, URL Rewrite y ARR con `preserveHostHeader`, HTTPS y autenticación de Windows restringida a un grupo.
-4. Para la carga mensual, programe «Cargar formulario» con la fuente anclada en el Programador de tareas, o cárguelo desde la página «Pipeline de datos».
+**Inicio de sesión.** El acceso queda limitado a la red interna, y nombres y documentos de pacientes están ocultos por defecto. Si la Clínica exige inicio de sesión con las cuentas de Windows, vea «Opciones avanzadas».
 
-`instalar_servicio.ps1 -Quitar` retira el servicio. `-EnRed` lo expone en la red sin HTTPS: solo para pruebas.
+## 4. Actualizar a una versión nueva
 
-### Linux + Nginx
+Con el paquete nuevo, haga doble clic en el mismo instalador que usó la primera vez y responda con las mismas carpetas. Se reemplaza la aplicación y se conservan la configuración y los datos.
 
-```
-sudo mkdir -p /opt/valorsalud && sudo cp -r app /opt/valorsalud/
-cd /opt/valorsalud && sudo python3.11 -m venv venv && sudo venv/bin/pip install -r app/requirements.txt
-echo "VLM_DATA_ROOT=/srv/valorsalud/datos" | sudo tee app/.env
-```
+## 5. Desinstalar
 
-Luego `servidor/valor-salud.service` (systemd) y `servidor/nginx-valor-salud.conf` (proxy con HTTPS y WebSockets). Las instrucciones están dentro de cada archivo.
+Menú Inicio → Valor en Salud → **Desinstalar Valor en Salud**. Quita la aplicación, el servicio, el firewall y los accesos. Los datos se conservan, salvo que responda que también se borren.
 
-## 6. Actualizar a una versión nueva
+## 6. Si algo falla
 
-Arme un paquete nuevo y ejecute `INSTALAR.bat` con el mismo `-Destino`. Se reemplaza la aplicación y se conservan la configuración (`app\.env`) y los datos. En servidor, detenga antes el servicio (`Stop-ScheduledTask ValorSalud`) y arránquelo al terminar.
-
-## 7. Solución de problemas
-
-| Síntoma | Qué hacer |
+| Lo que pasa | Qué hacer |
 |---|---|
-| Windows bloquea el `.bat` o pide confirmar | Desbloquee el .zip antes de extraer (Propiedades → Desbloquear) o ejecute `Unblock-File` sobre la carpeta |
-| «la ejecución de scripts está deshabilitada» | Use siempre los `.bat` o `powershell -ExecutionPolicy Bypass -File …`. Si una directiva de grupo lo impide, TICs debe autorizarlo |
-| La página carga en blanco detrás de IIS o Nginx | Faltan WebSockets o el encabezado Host: revise `preserveHostHeader` (IIS) o las líneas `Upgrade`/`Connection`/`Host` (Nginx) |
-| «Puerto 8501 ocupado» | La aplicación ya está abierta, o use otro puerto: `INSTALAR.bat -Puerto 8502` |
-| «Hay otra carga en proceso» | Espere a que termine la otra carga; un bloqueo de más de 30 minutos se libera solo |
-| La verificación marca FALLA en una librería | Reinstale con el paquete completo (carpeta `wheels\`) |
-| Revisar una instalación | `C:\ValorSalud\venv\Scripts\python.exe C:\ValorSalud\app\instalacion\verificar_instalacion.py` |
+| Windows dice que protegió el equipo o bloquea el archivo | Clic en «Más información» → «Ejecutar de todas formas», o desbloquee el .zip antes de extraer (ver arriba) |
+| «La ejecución de scripts está deshabilitada en este sistema» | Una directiva de la organización lo impide: TICs debe permitir PowerShell para esta instalación |
+| El instalador de servidor no encuentra la aplicación | Copie el paquete al disco local del servidor antes de instalar (las unidades de red no se ven como administrador) |
+| La verificación muestra líneas FALLA | Copie el texto de la ventana y envíelo a soporte |
+| El tablero no abre en el navegador | Busque la ventana «Valor en Salud» en la barra de tareas y revise el mensaje. Si otro programa usa el puerto 8501, reinstale desde una consola con `"Instalar en este PC.bat" -Puerto 8502` |
+| En servidor, los usuarios no llegan a la dirección | Revise que estén en la red interna o la VPN y que el puerto 8501 no esté bloqueado por un firewall de red |
+| La carga automática no procesa el formulario | Abra el Programador de tareas → «ValorSalud - Carga diaria» → Historial. La cuenta del sistema debe poder leer la carpeta |
 
-## 8. Datos y seguridad
+Para revisar una instalación en cualquier momento: abra la carpeta de instalación, escriba `cmd` en la barra de direcciones del explorador y ejecute `venv\Scripts\python.exe app\instalacion\verificar_instalacion.py`.
 
-- Los datos reales quedan solo en la carpeta de datos del prestador. El paquete no trae datos de pacientes: el formulario de prueba es sintético.
-- Nombres y documentos están ocultos por defecto; con `VLM_PIN_IDENTIFICACION` en `app\.env` se muestran solo con PIN.
-- La carga de formularios se puede proteger con `VLM_UPLOAD_PIN` o apagar con `VLM_CARGA_HABILITADA=0`.
-- Proteja la carpeta de datos con permisos de Windows (solo la cuenta de servicio y los administradores) y, si es posible, con cifrado de disco (BitLocker). En esta versión los resultados de cada carga se guardan sin cifrar dentro de esa carpeta.
+## 7. Para quien prepara la visita
+
+**Un día antes**, en un equipo con internet y Python, desde la carpeta del proyecto:
+
+```
+python instalacion/preparar_paquete.py
+```
+
+Crea `paquete_ValorSalud_<fecha>` y su `.zip` (unos 130 MB). Pruébelo en un PC con Windows con **Instalar en este PC**: debe terminar con «TODO EN ORDEN» y abrir el tablero. Luego copie la carpeta y el .zip a una USB.
+
+**Qué llevar:** la USB con el paquete, un portátil con la aplicación instalada (demostración y plan B), esta guía y la ficha técnica para TICs.
+
+**Qué pedir al prestador:**
+
+- Nombre corto del prestador y versión de su formulario.
+- Dónde quedará el formulario cada mes (archivo o carpeta).
+- Quién carga y quién consulta.
+- El archivo de calidad de vida, si lo tienen, y la tabla maestra de costos diligenciada.
+- Para servidor: un equipo con Windows Server, permisos de administrador durante la instalación, una carpeta de datos con respaldo y, si quieren HTTPS, el certificado interno en PEM.
+
+## 8. Opciones avanzadas
+
+- **Configuración** (`app\.env` en la carpeta de instalación): `VLM_UPLOAD_PIN` (PIN para cargar), `VLM_PIN_IDENTIFICACION` (PIN para ver nombres y documentos), `VLM_CARGA_HABILITADA=0` (apaga la carga desde la aplicación). Reinicie el tablero o el servicio después de cambiarla.
+- **Instalación sin preguntas**: desde una consola abierta como administrador, en la carpeta del paquete: `"Instalar en servidor.bat" -SinPreguntas -Destino D:\ValorSalud -Datos E:\Datos`.
+- **Carga por línea de comandos**: `cargar_formulario.ps1 -Fuente <archivo o carpeta> -Prestador <nombre> -Version 5.4.0 -Usuario <nombre> -Recordar` (en `app\instalacion`).
+- **Inicio de sesión con cuentas de Windows y HTTPS por IIS**: `servidor\iis-web.config` (instrucciones dentro). En ese caso la aplicación debe escuchar solo en `127.0.0.1`.
+- **Servidor Linux**: `servidor/valor-salud.service` (systemd) y `servidor/nginx-valor-salud.conf` (proxy con HTTPS, probado con la aplicación).
+
+## 9. Datos y seguridad
+
+- Los datos reales quedan solo en la carpeta de datos elegida. El paquete no trae datos de pacientes: el formulario de prueba es sintético y la verificación lo borra al terminar.
+- Proteja la carpeta de datos con permisos de Windows y, si es posible, con cifrado de disco (BitLocker). En esta versión los resultados de cada carga se guardan sin cifrar dentro de esa carpeta.

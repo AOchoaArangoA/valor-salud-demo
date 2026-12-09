@@ -31,7 +31,7 @@ $base = $PSScriptRoot
 if (-not (Test-Path (Join-Path $base "venv"))) { $base = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $python = Join-Path $base "venv\Scripts\python.exe"
 $script = Join-Path $base "app\tools\cargar_formulario.py"
-if (-not (Test-Path $python)) { throw "No encuentro la instalación (falta $python). Ejecute primero INSTALAR.bat." }
+if (-not (Test-Path $python)) { throw "No encuentro la instalación (falta $python). Instale primero con «Instalar en este PC» o «Instalar en servidor»." }
 
 $argumentos = @($script)
 if ($Fuente)    { $argumentos += @("--fuente", $Fuente) }

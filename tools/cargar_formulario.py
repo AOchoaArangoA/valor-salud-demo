@@ -3,9 +3,11 @@
 Es lo que usan los scripts de instalación (instalacion/cargar_formulario.ps1 y «Cargar formulario.bat»). La entrega
 queda versionada y con su log, igual que cuando se carga desde la página «Pipeline de datos».
 
-Fuente «anclada»: con --recordar, la fuente (un archivo o una carpeta), el prestador, la versión y quién carga quedan
-guardados en <carpeta de datos>/fuente_formulario.json. Las siguientes cargas solo necesitan ejecutar el comando sin
-argumentos. Si la fuente es una carpeta, se toma el libro .xlsx/.xlsm más reciente que haya en ella.
+Fuente «anclada»: la primera carga que termina bien guarda la fuente (un archivo o una carpeta), el prestador, la
+versión y quién carga en <carpeta de datos>/fuente_formulario.json. Las siguientes cargas solo necesitan ejecutar el
+comando sin argumentos (doble clic en «Cargar formulario»). Si la fuente es una carpeta, se toma el libro .xlsx/.xlsm
+más reciente que haya en ella. --recordar actualiza lo guardado con los valores nuevos; --sin-preguntas es para la carga
+programada (no pregunta nada y, si el archivo ya se cargó, termina sin hacer nada).
 
 Ejemplos:
   python tools/cargar_formulario.py --fuente "C:\\Formularios\\Formulario.xlsm" --prestador imevi --version 5.4.0 --usuario "Ana" --recordar
@@ -37,7 +39,9 @@ def _argumentos(argv=None) -> argparse.Namespace:
     ap.add_argument("--ecv", help="Resultado de calidad de vida (opcional, .xlsx).")
     ap.add_argument("--costos", help="Tabla de costos en un archivo aparte (opcional). Sin ella se usa la hoja maestra_costos del formulario.")
     ap.add_argument("--datos", help="Carpeta de datos. Por defecto, VLM_DATA_ROOT (archivo .env) o data/ del proyecto.")
-    ap.add_argument("--recordar", action="store_true", help="Guarda estos datos como fuente fija para las próximas cargas.")
+    ap.add_argument("--recordar", action="store_true", help="Actualiza la fuente guardada con estos valores (la primera vez se guarda sola).")
+    ap.add_argument("--sin-preguntas", action="store_true", help="Para cargas programadas: no abre ventanas ni pregunta en la consola.")
+    ap.add_argument("--abrir", action="store_true", help="Al terminar, pregunta si se abre el tablero.")
     ap.add_argument("--mostrar", action="store_true", help="Muestra la fuente recordada y sale.")
     ap.add_argument("--forzar", action="store_true", help="Carga el libro aunque ese mismo archivo ya se haya cargado.")
     return ap.parse_args(argv)
@@ -100,15 +104,25 @@ def main(argv=None) -> int:
         print(json.dumps(guardada, ensure_ascii=False, indent=2) if guardada else "No hay una fuente recordada.")
         return 0
 
+    def preguntar(texto: str, defecto: str = "") -> str:
+        if args.sin_preguntas:
+            raise SystemExit(f"Falta «{texto}» y la carga programada no puede preguntar: haga una primera carga con doble clic en «Cargar formulario».")
+        r = input(f"{texto}" + (f" [{defecto}]" if defecto else "") + ": ").strip()
+        return r or defecto
+
+    if not (args.fuente or guardada.get("fuente")):
+        if args.sin_preguntas:
+            raise SystemExit("No hay una fuente guardada: haga una primera carga con doble clic en «Cargar formulario».")
+        print("Elija el libro del formulario en la ventana que se abre…")
     fuente = args.fuente or guardada.get("fuente") or _pedir_archivo()
     if not fuente:
         print("No se eligió ningún formulario.")
         return 1
     valores = {
         "fuente": str(Path(fuente).expanduser().resolve()),
-        "prestador": args.prestador or guardada.get("prestador") or input("Prestador (nombre corto, p. ej. imevi): ").strip(),
-        "version": args.version or guardada.get("version") or input("Versión del formulario (p. ej. 5.4.0): ").strip(),
-        "usuario": args.usuario or guardada.get("usuario") or input("Quién carga: ").strip(),
+        "prestador": args.prestador or guardada.get("prestador") or preguntar("Nombre corto del prestador (p. ej. imevi)", os.getenv("VLM_PRESTADOR_DEFECTO", "")),
+        "version": args.version or guardada.get("version") or preguntar("Versión del formulario", "5.4.0"),
+        "usuario": args.usuario or guardada.get("usuario") or preguntar("Su nombre (queda registrado en la carga)"),
         "ecv": args.ecv or guardada.get("ecv"),
         "costos": args.costos or guardada.get("costos"),
     }
@@ -138,11 +152,11 @@ def main(argv=None) -> int:
         print(f"\nNO SE CARGÓ: {e}")
         return 1
 
-    if args.recordar:
+    if args.recordar or not guardada:
         datos.mkdir(parents=True, exist_ok=True)
         valores["recordado_el"] = f"{date.today():%Y-%m-%d}"
         ruta_fuente.write_text(json.dumps(valores, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"\nFuente recordada en {ruta_fuente}: la próxima vez basta con ejecutar el comando sin argumentos.")
+        print(f"\nFuente guardada: la próxima vez basta con doble clic en «Cargar formulario» ({ruta_fuente}).")
 
     meta = json.loads((res["processed"] / "metadata.json").read_text(encoding="utf-8"))
     calidad = meta.get("calidad_insumo", {})
@@ -153,8 +167,29 @@ def main(argv=None) -> int:
                          ("consultas_av_no_corregida", "agudezas visuales no corregidas (fuera de los cálculos de AV)")):
         if calidad.get(clave):
             print(f"  · {calidad[clave]} {texto}")
-    print("Abra el tablero para ver los resultados.")
+    if args.abrir and not args.sin_preguntas and input("\n¿Abrir el tablero ahora? [S/n]: ").strip().lower() in ("", "s", "si", "sí"):
+        abrir_tablero()
+    else:
+        print("Abra el tablero para ver los resultados.")
     return 0
+
+
+def abrir_tablero(puerto: int | None = None) -> None:
+    """Abre el tablero en el navegador; si no está corriendo, lo arranca en una ventana aparte (Windows)."""
+    import socket
+    import subprocess
+    import webbrowser
+    puerto = puerto or int(os.getenv("VLM_PUERTO", "8501"))
+    with socket.socket() as s:
+        corriendo = s.connect_ex(("127.0.0.1", puerto)) == 0
+    if not corriendo:
+        lanzador = ROOT.parent / "Abrir tablero.bat"
+        if lanzador.is_file() and os.name == "nt":
+            subprocess.Popen(["cmd", "/c", "start", "", str(lanzador)], cwd=str(ROOT.parent))
+            return                                # el lanzador abre el navegador cuando la app responde
+        print("El tablero no está abierto: use el acceso «Valor en Salud».")
+        return
+    webbrowser.open(f"http://localhost:{puerto}")
 
 
 if __name__ == "__main__":

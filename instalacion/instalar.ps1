@@ -1,37 +1,53 @@
 ﻿<#
 .SYNOPSIS
-  Instala Valor en Salud · Retina en un PC con Windows desde el paquete sin conexión (INSTALAR.bat lo llama).
+  Instala Valor en Salud · Retina en Windows. Lo llaman los dos archivos del paquete:
+    «Instalar en este PC.bat»   -> -Modo Local     (sin permisos de administrador)
+    «Instalar en servidor.bat»  -> -Modo Servidor  (pide permisos de administrador)
 
 .DESCRIPTION
-  No necesita permisos de administrador ni internet si el paquete trae las carpetas wheels\ y python\.
-    1. Busca Python 3.11 o 3.12; si no hay, instala el del paquete solo para este usuario, dentro de la carpeta destino.
-    2. Copia la aplicación a <Destino>\app (una reinstalación conserva el archivo .env).
-    3. Crea un entorno de Python propio (<Destino>\venv) e instala las librerías del paquete.
-    4. Crea la carpeta de datos y el archivo de configuración .env.
-    5. Crea los accesos «Abrir tablero» y «Cargar formulario» (en la carpeta destino y en el escritorio).
-    6. Verifica la instalación con el formulario de prueba sintético.
+  No necesita internet si el paquete trae las carpetas wheels\ y python\.
+  Local:    instala en la carpeta del usuario, crea los accesos «Valor en Salud» y «Valor en Salud - Cargar formulario»,
+            ofrece cargar el formulario y abre el tablero.
+  Servidor: instala en C:\ValorSalud, deja la aplicación como servicio que arranca con el equipo, abre el puerto en el
+            firewall de la red interna y, si se indica la carpeta donde llega el formulario, lo carga solo todos los días.
+            Si la carpeta del paquete «certificado» trae cert.pem y key.pem, la aplicación usa HTTPS.
+  En los dos modos verifica la instalación con un formulario de prueba sintético y deja «Desinstalar.bat».
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File instalar.ps1 -Paquete D:\paquete_ValorSalud_20261210
-  powershell -ExecutionPolicy Bypass -File instalar.ps1 -Paquete D:\paquete -Destino D:\ValorSalud -Datos E:\DatosValorSalud -Prestador imevi
+  powershell -ExecutionPolicy Bypass -File instalar.ps1 -Paquete D:\paquete -Modo Local
+  powershell -ExecutionPolicy Bypass -File instalar.ps1 -Paquete D:\paquete -Modo Servidor -Destino D:\ValorSalud -SinPreguntas
 #>
 param(
-    [string]$Paquete = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
-    [string]$Destino = "C:\ValorSalud",
+    [string]$Paquete = "",
+    [ValidateSet("Local", "Servidor")] [string]$Modo = "Local",
+    [string]$Destino = "",
     [string]$Datos = "",
-    [string]$Prestador = "",
     [int]$Puerto = 8501,
-    [switch]$SinAccesosEnEscritorio,
+    [switch]$SinPreguntas,
     [switch]$SinVerificacion
 )
 $ErrorActionPreference = "Stop"
+$Host.UI.RawUI.WindowTitle = "Instalación de Valor en Salud"
+if (-not $Paquete) { $Paquete = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $Paquete = (Resolve-Path $Paquete).Path
-if (-not $Datos) { $Datos = Join-Path $Destino "datos" }
+$esServidor = $Modo -eq "Servidor"
+if (-not $Destino) {
+    if ($esServidor) { $Destino = "C:\ValorSalud" } else { $Destino = Join-Path $env:LOCALAPPDATA "ValorSalud" }
+}
+$total = 7
 
-function Paso($n, $texto) { Write-Host ""; Write-Host "[$n/6] $texto" -ForegroundColor Cyan }
+function Paso($n, $texto) { Write-Host ""; Write-Host "[$n/$total] $texto" -ForegroundColor Cyan }
 function Escribir-Utf8($ruta, $texto) {
     # UTF-8 sin BOM: con BOM, python-dotenv leería mal la primera variable
     [System.IO.File]::WriteAllText($ruta, $texto, (New-Object System.Text.UTF8Encoding $false))
+}
+function Preguntar($texto, $defecto) {
+    if ($SinPreguntas) { return $defecto }
+    $etiqueta = $texto
+    if ($defecto) { $etiqueta = "$texto [$defecto]" }
+    $r = Read-Host $etiqueta
+    if ([string]::IsNullOrWhiteSpace($r)) { return $defecto }
+    return $r.Trim().Trim('"')
 }
 function Version-Python($exe, $extra) {
     try {
@@ -43,8 +59,8 @@ function Version-Python($exe, $extra) {
 function Buscar-Python {
     $propio = Join-Path $Destino "python311\python.exe"
     if (Test-Path $propio) { return @{ Exe = $propio; Extra = @() } }
-    foreach ($v in @("3.11", "3.12")) {
-        if (Get-Command py -ErrorAction SilentlyContinue) {
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        foreach ($v in @("3.11", "3.12")) {
             if ((Version-Python "py" @("-$v")) -eq $v) { return @{ Exe = "py"; Extra = @("-$v") } }
         }
     }
@@ -52,42 +68,69 @@ function Buscar-Python {
     if ($cmd -and ((Version-Python $cmd.Source @()) -in @("3.11", "3.12"))) { return @{ Exe = $cmd.Source; Extra = @() } }
     return $null
 }
-
-Write-Host "Instalación de Valor en Salud · Retina" -ForegroundColor Green
-Write-Host "  Paquete:  $Paquete"
-Write-Host "  Destino:  $Destino"
-Write-Host "  Datos:    $Datos"
-if (-not (Test-Path (Join-Path $Paquete "app\requirements.txt"))) {
-    throw "No encuentro la aplicación en $Paquete\app. Ejecute INSTALAR.bat desde la carpeta del paquete."
+function Acceso($nombre, $destinoAcceso, $carpetas, [switch]$Minimizado) {
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($c in $carpetas) {
+        New-Item -ItemType Directory -Force -Path $c | Out-Null
+        $a = $shell.CreateShortcut((Join-Path $c "$nombre.lnk"))
+        $a.TargetPath = $destinoAcceso
+        $a.WorkingDirectory = $Destino
+        if ($Minimizado) { $a.WindowStyle = 7 }   # minimizado: la ventana negra del tablero no estorba
+        $a.Save()
+    }
 }
+
+Clear-Host
+Write-Host "==============================================" -ForegroundColor Green
+Write-Host "  Valor en Salud · Retina - Instalación ($Modo)" -ForegroundColor Green
+Write-Host "==============================================" -ForegroundColor Green
+if (-not (Test-Path (Join-Path $Paquete "app\requirements.txt"))) {
+    throw "No encuentro la aplicación en $Paquete\app. Abra el instalador desde la carpeta del paquete."
+}
+if ($esServidor) {
+    $esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    if (-not $esAdmin) { throw "La instalación en servidor necesita permisos de administrador: use «Instalar en servidor.bat»." }
+    Write-Host "Responda o presione Enter para aceptar el valor entre corchetes."
+    $Destino = Preguntar "Carpeta de instalación" $Destino
+    if (-not $Datos) { $Datos = Preguntar "Carpeta de datos (debe tener respaldo)" (Join-Path $Destino "datos") }
+    $carpetaFormulario = Preguntar "Carpeta donde llegará el formulario cada mes (Enter para omitir)" ""
+}
+if (-not $Datos) { $Datos = Join-Path $Destino "datos" }
+Write-Host ""
+Write-Host "  Se instala en:  $Destino"
+Write-Host "  Datos en:       $Datos"
 New-Item -ItemType Directory -Force -Path $Destino | Out-Null
 
 # ---------------------------------------------------------------- 1. Python
-Paso 1 "Python 3.11 o 3.12"
+Paso 1 "Python"
 $py = Buscar-Python
 if (-not $py) {
     $instalador = Get-ChildItem (Join-Path $Paquete "python") -Filter "python-*-amd64.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $instalador) { throw "No hay Python 3.11/3.12 en este equipo y el paquete no trae el instalador (carpeta python\)." }
+    if (-not $instalador) { throw "Este equipo no tiene Python 3.11 o 3.12 y el paquete no trae el instalador (carpeta python)." }
     $dirPy = Join-Path $Destino "python311"
-    Write-Host "  Instalando $($instalador.Name) solo para este usuario en $dirPy (sin tocar el PATH)…"
-    $argumentos = "/quiet InstallAllUsers=0 PrependPath=0 Include_launcher=0 Include_test=0 Include_doc=0 Shortcuts=0 AssociateFiles=0 TargetDir=`"$dirPy`""
+    Write-Host "  Instalando $($instalador.Name) dentro de la carpeta de la aplicación (1-2 minutos)…"
+    $todos = 0
+    if ($esServidor) { $todos = 1 }
+    $argumentos = "/quiet InstallAllUsers=$todos PrependPath=0 Include_launcher=0 Include_test=0 Include_doc=0 Shortcuts=0 AssociateFiles=0 TargetDir=`"$dirPy`""
     $p = Start-Process -FilePath $instalador.FullName -ArgumentList $argumentos -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "El instalador de Python terminó con código $($p.ExitCode)." }
     $py = Buscar-Python
     if (-not $py) { throw "Python no quedó disponible en $dirPy." }
 }
-Write-Host "  Usando: $($py.Exe) $($py.Extra -join ' ') (Python $(Version-Python $py.Exe $py.Extra))"
+Write-Host "  Python $(Version-Python $py.Exe $py.Extra) listo."
 
 # ---------------------------------------------------------------- 2. Aplicación
 Paso 2 "Copiando la aplicación"
 $app = Join-Path $Destino "app"
-# /MIR deja app\ idéntica al paquete; /XF .env conserva la configuración de una instalación anterior
+Get-ScheduledTask -TaskName "ValorSalud" -ErrorAction SilentlyContinue | Stop-ScheduledTask -ErrorAction SilentlyContinue
+# /MIR deja app\ igual al paquete; /XF .env conserva la configuración de una instalación anterior
 robocopy (Join-Path $Paquete "app") $app /MIR /XF .env /XD __pycache__ /NFL /NDL /NJH /NJS /NP | Out-Null
-if ($LASTEXITCODE -ge 8) { throw "robocopy no pudo copiar la aplicación (código $LASTEXITCODE)." }
+if ($LASTEXITCODE -ge 8) { throw "No se pudo copiar la aplicación (robocopy, código $LASTEXITCODE)." }
 $global:LASTEXITCODE = 0
+Write-Host "  Listo."
 
-# ---------------------------------------------------------------- 3. Entorno y librerías
-Paso 3 "Entorno de Python y librerías"
+# ---------------------------------------------------------------- 3. Librerías
+Paso 3 "Instalando las librerías (1-3 minutos)"
 $venv = Join-Path $Destino "venv"
 $vpy = Join-Path $venv "Scripts\python.exe"
 if (-not (Test-Path $vpy)) {
@@ -96,75 +139,163 @@ if (-not (Test-Path $vpy)) {
 }
 $wheels = Join-Path $Paquete "wheels"
 if (Test-Path $wheels) {
-    Write-Host "  Instalando sin conexión desde $wheels…"
     & $vpy -m pip install --no-index --find-links $wheels -r (Join-Path $app "requirements.txt") --disable-pip-version-check -q
 } else {
-    Write-Host "  El paquete no trae wheels\: se descargan de internet (PyPI)…"
+    Write-Host "  El paquete no trae las librerías: se descargan de internet…"
     & $vpy -m pip install -r (Join-Path $app "requirements.txt") --disable-pip-version-check -q
 }
 if ($LASTEXITCODE -ne 0) { throw "No se pudieron instalar las librerías." }
+Write-Host "  Listo."
 
-# ---------------------------------------------------------------- 4. Datos y configuración
+# ---------------------------------------------------------------- 4. Configuración
 Paso 4 "Carpeta de datos y configuración"
 New-Item -ItemType Directory -Force -Path $Datos | Out-Null
 $envFile = Join-Path $app ".env"
 if (Test-Path $envFile) {
-    Write-Host "  Se conserva la configuración existente: $envFile"
+    Write-Host "  Se conserva la configuración de la instalación anterior."
 } else {
-    $lineas = @(
-        "# Configuración de Valor en Salud · Retina (creada por instalar.ps1 el $(Get-Date -Format 'yyyy-MM-dd'))",
+    Escribir-Utf8 $envFile ((@(
+        "# Configuración de Valor en Salud · Retina (instalación $Modo del $(Get-Date -Format 'yyyy-MM-dd'))",
         "VLM_DATA_ROOT=$Datos",
+        "VLM_PUERTO=$Puerto",
         "VLM_CARGA_HABILITADA=1",
-        "VLM_EJECUCION_HABILITADA=1"
-    )
-    if ($Prestador) { $lineas += "VLM_PRESTADORES_ORDEN=$($Prestador.ToLower())" }
-    $lineas += @("# Opcionales: PIN para cargar formularios y PIN para ver nombres y documentos", "# VLM_UPLOAD_PIN=", "# VLM_PIN_IDENTIFICACION=")
-    Escribir-Utf8 $envFile (($lineas -join "`r`n") + "`r`n")
-    Write-Host "  Configuración creada: $envFile"
+        "VLM_EJECUCION_HABILITADA=1",
+        "# Opcionales: PIN para cargar formularios y PIN para ver nombres y documentos",
+        "# VLM_UPLOAD_PIN=",
+        "# VLM_PIN_IDENTIFICACION="
+    ) -join "`r`n") + "`r`n")
 }
+Write-Host "  Listo."
 
-# ---------------------------------------------------------------- 5. Accesos
-Paso 5 "Accesos directos"
-$abrir = Join-Path $Destino "Abrir tablero.bat"
-Escribir-Utf8 $abrir (@(
+# ---------------------------------------------------------------- 5. Accesos y lanzadores
+Paso 5 "Accesos"
+$https = (Test-Path (Join-Path $Paquete "certificado\cert.pem")) -and (Test-Path (Join-Path $Paquete "certificado\key.pem"))
+$ssl = ""
+$protocolo = "http"
+if ($https) {
+    $dirCert = Join-Path $Destino "certificado"
+    New-Item -ItemType Directory -Force -Path $dirCert | Out-Null
+    Copy-Item (Join-Path $Paquete "certificado\*.pem") $dirCert -Force
+    $ssl = " --server.sslCertFile `"$dirCert\cert.pem`" --server.sslKeyFile `"$dirCert\key.pem`""
+    $protocolo = "https"
+}
+$direccion = "127.0.0.1"
+if ($esServidor) { $direccion = "0.0.0.0" }
+$comandoApp = "`"%~dp0venv\Scripts\python.exe`" -m streamlit run dashboard\app.py --server.address $direccion --server.port $Puerto --server.headless true$ssl"
+$verificarPuerto = "`"%~dp0venv\Scripts\python.exe`" -c `"import socket,sys; s=socket.socket(); sys.exit(0 if s.connect_ex(('127.0.0.1',$Puerto))==0 else 1)`""
+
+# Abrir tablero.bat: si ya está corriendo solo abre el navegador; si no, lo arranca en una ventana minimizada
+Escribir-Utf8 (Join-Path $Destino "Abrir tablero.bat") ((@(
     "@echo off",
-    "rem Abre el tablero en el navegador (http://localhost:$Puerto). Cierre esta ventana para detenerlo.",
+    "title Valor en Salud",
     "cd /d `"%~dp0app`"",
-    "start `"`" cmd /c `"timeout /t 8 /nobreak >nul & start http://localhost:$Puerto`"",
-    "`"%~dp0venv\Scripts\python.exe`" -m streamlit run dashboard\app.py --server.address 127.0.0.1 --server.port $Puerto --server.headless true",
-    "pause"
-) -join "`r`n")
-$cargar = Join-Path $Destino "Cargar formulario.bat"
-Escribir-Utf8 $cargar (@(
+    "$verificarPuerto",
+    "if %errorlevel%==0 (start `"`" ${protocolo}://localhost:$Puerto & exit /b)",
+    "start `"Valor en Salud - cierre esta ventana para apagar el tablero`" /min cmd /c `"$comandoApp`"",
+    "set /a intentos=0",
+    ":esperar",
+    "timeout /t 2 /nobreak >nul",
+    "set /a intentos+=1",
+    "$verificarPuerto",
+    "if %errorlevel%==0 goto abrir",
+    "if %intentos% lss 60 goto esperar",
+    "echo El tablero no arranco en 2 minutos. Revise la ventana minimizada «Valor en Salud» en la barra de tareas.",
+    "pause",
+    "exit /b 1",
+    ":abrir",
+    "start `"`" ${protocolo}://localhost:$Puerto"
+) -join "`r`n") + "`r`n")
+Escribir-Utf8 (Join-Path $Destino "Cargar formulario.bat") ((@(
     "@echo off",
-    "rem Carga un formulario y ejecuta el pipeline. Sin argumentos usa la fuente recordada o pide el archivo.",
-    "`"%~dp0venv\Scripts\python.exe`" `"%~dp0app\tools\cargar_formulario.py`" %*",
+    "title Valor en Salud - Cargar formulario",
+    "`"%~dp0venv\Scripts\python.exe`" `"%~dp0app\tools\cargar_formulario.py`" --abrir %*",
+    "echo.",
     "pause"
-) -join "`r`n")
-Copy-Item (Join-Path $app "instalacion\cargar_formulario.ps1") (Join-Path $Destino "cargar_formulario.ps1") -Force
-if (-not $SinAccesosEnEscritorio) {
-    $shell = New-Object -ComObject WScript.Shell
-    $escritorio = [Environment]::GetFolderPath("Desktop")
-    foreach ($par in @(@("Valor en Salud - Tablero", $abrir), @("Valor en Salud - Cargar formulario", $cargar))) {
-        $acceso = $shell.CreateShortcut((Join-Path $escritorio "$($par[0]).lnk"))
-        $acceso.TargetPath = $par[1]
-        $acceso.WorkingDirectory = $Destino
-        $acceso.Save()
-    }
-    Write-Host "  Accesos creados en el escritorio."
-}
+) -join "`r`n") + "`r`n")
+Escribir-Utf8 (Join-Path $Destino "Desinstalar.bat") ((@(
+    "@echo off",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0app\instalacion\desinstalar.ps1`" -Destino `"%~dp0.`"",
+    "pause"
+) -join "`r`n") + "`r`n")
 
-# ---------------------------------------------------------------- 6. Verificación
-if ($SinVerificacion) {
-    Paso 6 "Verificación omitida (-SinVerificacion)"
+$escritorio = [Environment]::GetFolderPath("Desktop")
+$menu = Join-Path ([Environment]::GetFolderPath("Programs")) "Valor en Salud"
+if ($esServidor) {
+    $escritorio = [Environment]::GetFolderPath("CommonDesktopDirectory")
+    $menu = Join-Path ([Environment]::GetFolderPath("CommonPrograms")) "Valor en Salud"
+    Acceso "Valor en Salud - Cargar formulario" (Join-Path $Destino "Cargar formulario.bat") @($escritorio, $menu)
 } else {
-    Paso 6 "Verificación con el formulario de prueba (sintético)"
-    & $vpy (Join-Path $app "instalacion\verificar_instalacion.py") --prueba (Join-Path $Paquete "prueba") --puerto $Puerto
-    if ($LASTEXITCODE -ne 0) { Write-Host "La verificación encontró problemas: revise las líneas FALLA." -ForegroundColor Yellow }
+    Acceso "Valor en Salud" (Join-Path $Destino "Abrir tablero.bat") @($escritorio, $menu) -Minimizado
+    Acceso "Valor en Salud - Cargar formulario" (Join-Path $Destino "Cargar formulario.bat") @($escritorio, $menu)
+}
+Acceso "Desinstalar Valor en Salud" (Join-Path $Destino "Desinstalar.bat") @($menu)
+Write-Host "  Accesos creados en el escritorio y en el menú Inicio."
+
+# ---------------------------------------------------------------- 6. Servicio (solo servidor)
+if ($esServidor) {
+    Paso 6 "Servicio, firewall y carga automática"
+    $ajustes = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+        -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero)
+    $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Limited
+    $argsApp = "-m streamlit run dashboard\app.py --server.address 0.0.0.0 --server.port $Puerto --server.headless true$($ssl.Replace('%~dp0', ''))"
+    $accion = New-ScheduledTaskAction -Execute $vpy -WorkingDirectory $app -Argument $argsApp
+    Register-ScheduledTask -TaskName "ValorSalud" -Action $accion -Trigger (New-ScheduledTaskTrigger -AtStartup) `
+        -Settings $ajustes -Principal $principal -Force | Out-Null
+    Get-NetFirewallRule -DisplayName "Valor en Salud" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+    New-NetFirewallRule -DisplayName "Valor en Salud" -Direction Inbound -Protocol TCP -LocalPort $Puerto -Action Allow -Profile Domain,Private | Out-Null
+    Start-ScheduledTask -TaskName "ValorSalud"
+    Write-Host "  Servicio «ValorSalud» activo: arranca solo con el servidor y se reinicia si falla."
+    Write-Host "  Firewall: puerto $Puerto abierto para la red interna."
+
+    if ($carpetaFormulario) {
+        New-Item -ItemType Directory -Force -Path $carpetaFormulario | Out-Null
+        $prestador = Preguntar "Nombre corto del prestador (p. ej. imevi)" ""
+        $version = Preguntar "Versión del formulario" "5.4.0"
+        $fuente = @{ fuente = $carpetaFormulario; prestador = $prestador; version = $version; usuario = "carga automática del servidor";
+                     ecv = $null; costos = $null; recordado_el = (Get-Date -Format "yyyy-MM-dd") }
+        Escribir-Utf8 (Join-Path $Datos "fuente_formulario.json") ($fuente | ConvertTo-Json)
+        $accionCarga = New-ScheduledTaskAction -Execute $vpy -WorkingDirectory $app -Argument "tools\cargar_formulario.py --sin-preguntas"
+        Register-ScheduledTask -TaskName "ValorSalud - Carga diaria" -Action $accionCarga -Trigger (New-ScheduledTaskTrigger -Daily -At "05:30") `
+            -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 2)) -Principal $principal -Force | Out-Null
+        Write-Host "  Carga automática: cada día a las 5:30 se procesa el formulario más reciente de $carpetaFormulario (si es nuevo)."
+    }
+} else {
+    Paso 6 "Servicio: no aplica en la instalación local"
 }
 
+# ---------------------------------------------------------------- 7. Verificación
+if ($SinVerificacion) {
+    Paso 7 "Verificación omitida"
+} else {
+    Paso 7 "Verificando la instalación con un formulario de prueba (1-2 minutos)"
+    $argsVerif = @((Join-Path $app "instalacion\verificar_instalacion.py"), "--prueba", (Join-Path $Paquete "prueba"), "--puerto", $Puerto, "--breve")
+    if ($esServidor) { $argsVerif += "--sin-puerto" }     # el servicio ya está usando el puerto
+    & $vpy @argsVerif
+    if ($LASTEXITCODE -ne 0) { Write-Host "  La verificación encontró problemas: copie el mensaje de arriba y envíelo a soporte." -ForegroundColor Yellow }
+}
+
+# ---------------------------------------------------------------- Final
 Write-Host ""
-Write-Host "Instalación terminada." -ForegroundColor Green
-Write-Host "  Abrir el tablero:   $abrir"
-Write-Host "  Cargar formulario:  $cargar   (o: powershell -ExecutionPolicy Bypass -File `"$Destino\cargar_formulario.ps1`" -Fuente <archivo o carpeta> -Recordar)"
-Write-Host "  Datos:              $Datos"
+Write-Host "==============================================" -ForegroundColor Green
+Write-Host "  Instalación terminada" -ForegroundColor Green
+Write-Host "==============================================" -ForegroundColor Green
+if ($esServidor) {
+    $nombre = $env:COMPUTERNAME
+    try { $nombre = [System.Net.Dns]::GetHostEntry($env:COMPUTERNAME).HostName } catch { }
+    Write-Host ""
+    Write-Host "  Comparta esta dirección con los usuarios:" -ForegroundColor Green
+    Write-Host "     ${protocolo}://${nombre}:$Puerto" -ForegroundColor White
+    Write-Host ""
+    Write-Host "  Cargar un formulario: «Valor en Salud - Cargar formulario» en el escritorio, o desde la aplicación (Pipeline de datos)."
+} else {
+    Write-Host ""
+    Write-Host "  En el escritorio quedaron dos accesos: «Valor en Salud» (el tablero) y «Valor en Salud - Cargar formulario»."
+    if (-not $SinPreguntas) {
+        $r = Read-Host "  ¿Cargar ahora el formulario del prestador? [S/n]"
+        if ($r -eq "" -or $r -match "^[sS]") {
+            & $vpy (Join-Path $app "tools\cargar_formulario.py")
+        }
+    }
+    Start-Process (Join-Path $Destino "Abrir tablero.bat") -WindowStyle Minimized
+    Write-Host "  Abriendo el tablero en el navegador…"
+}

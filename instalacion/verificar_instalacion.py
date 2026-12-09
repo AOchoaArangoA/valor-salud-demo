@@ -13,6 +13,7 @@ Uso:  python instalacion/verificar_instalacion.py [--prueba CARPETA_O_LIBRO] [--
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import re
 import shutil
@@ -24,12 +25,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTADOS: list = []
+BREVE = False
 
 
 def informe(ok: bool | None, texto: str) -> None:
+    """Una línea por revisión. En modo breve solo se muestran los avisos y las fallas."""
     marca = {True: "OK   ", False: "FALLA", None: "AVISO"}[ok]
     RESULTADOS.append(ok)
-    print(f"[{marca}] {texto}", flush=True)
+    if not (BREVE and ok):
+        print(f"[{marca}] {texto}", flush=True)
 
 
 def revisar_python() -> None:
@@ -87,6 +91,22 @@ def _libro_de_prueba(ruta: Path | None) -> tuple[Path | None, Path | None]:
     return None, None
 
 
+@contextlib.contextmanager
+def sin_stderr():
+    """Silencia el canal de errores del proceso mientras dura el bloque (los errores reales se leen de la prueba)."""
+    sys.stderr.flush()
+    copia = os.dup(2)
+    nulo = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(nulo, 2)
+        yield
+    finally:
+        sys.stderr.flush()
+        os.dup2(copia, 2)
+        os.close(nulo)
+        os.close(copia)
+
+
 def prueba_punta_a_punta(ruta: Path | None) -> None:
     libro, ecv = _libro_de_prueba(ruta)
     if libro is None:
@@ -98,14 +118,13 @@ def prueba_punta_a_punta(ruta: Path | None) -> None:
         for m in [m for m in sys.modules if m == "pipeline" or m.startswith("pipeline.")]:
             del sys.modules[m]                     # config se vuelve a leer con la carpeta temporal
         from pipeline import ingest
-        print(f"        procesando {libro.name} en una carpeta temporal (≈1 minuto)…", flush=True)
+        if not BREVE:
+            print(f"        procesando {libro.name} en una carpeta temporal (≈1 minuto)…", flush=True)
         res = ingest.registrar_entrega(prestador="prueba", version="5.4.0", usuario="verificación de la instalación",
                                        libro=libro.read_bytes(), libro_nombre=libro.name,
                                        ecv=ecv.read_bytes() if ecv else None, ecv_nombre=ecv.name if ecv else "ecv.xlsx",
                                        costos_modo="libro")
         informe((res["processed"] / "tablero_pteojo.parquet").is_file(), "El pipeline procesó el formulario de prueba")
-        import logging
-        logging.getLogger("streamlit").setLevel(logging.ERROR)   # sin avisos de deprecación en la salida
         from streamlit.testing.v1 import AppTest
         for pagina in ("app.py", "paginas/aplicaciones.py", "paginas/adherencia.py", "paginas/completitud.py"):
             at = AppTest.from_file(str(ROOT / "dashboard" / pagina), default_timeout=240)
@@ -123,16 +142,29 @@ def main(argv=None) -> int:
     ap.add_argument("--prueba", type=Path, help="Formulario de prueba o carpeta que lo contiene.")
     ap.add_argument("--puerto", type=int, default=8501)
     ap.add_argument("--sin-prueba", action="store_true", help="Omite la prueba de punta a punta.")
+    ap.add_argument("--sin-puerto", action="store_true", help="No revisa el puerto (servidor: el servicio ya lo usa).")
+    ap.add_argument("--breve", action="store_true", help="Solo muestra avisos, fallas y el resultado.")
     args = ap.parse_args(argv)
-    print("Verificación de la instalación · Valor en Salud · Retina\n", flush=True)
+    global BREVE
+    BREVE = args.breve
+    if not BREVE:
+        print("Verificación de la instalación · Valor en Salud · Retina\n", flush=True)
     revisar_python()
     revisar_librerias()
     revisar_datos()
-    revisar_puerto(args.puerto)
+    if not args.sin_puerto:
+        revisar_puerto(args.puerto)
     if not args.sin_prueba:
-        prueba_punta_a_punta(args.prueba)
+        if BREVE:
+            print("  Probando con el formulario sintético (1-2 minutos)…", flush=True)
+            with sin_stderr():                    # sin los mensajes del pipeline y de Streamlit: las fallas se informan igual
+                prueba_punta_a_punta(args.prueba)
+        else:
+            prueba_punta_a_punta(args.prueba)
     fallas = RESULTADOS.count(False)
-    print("\n" + ("TODO EN ORDEN." if not fallas else f"{fallas} VERIFICACIÓN(ES) FALLARON: revise las líneas marcadas FALLA."))
+    total = len(RESULTADOS)
+    print(("\n" if not BREVE else "  ") + (f"TODO EN ORDEN ({total} revisiones)." if not fallas
+                                         else f"{fallas} de {total} revisiones FALLARON: revise las líneas marcadas FALLA."))
     return 1 if fallas else 0
 
 
