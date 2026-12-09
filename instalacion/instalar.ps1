@@ -52,25 +52,8 @@ function Preguntar($texto, $defecto) {
     if ([string]::IsNullOrWhiteSpace($r)) { return $defecto }
     return $r.Trim().Trim('"')
 }
-function Version-Python($exe, $extra) {
-    try {
-        $v = & $exe @extra -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null
-        if ($LASTEXITCODE -eq 0) { return ($v | Select-Object -First 1).Trim() }
-    } catch { }
-    return $null
-}
-function Buscar-Python {
-    $propio = Join-Path $Destino "python311\python.exe"
-    if (Test-Path $propio) { return @{ Exe = $propio; Extra = @() } }
-    if (Get-Command py -ErrorAction SilentlyContinue) {
-        foreach ($v in @("3.11", "3.12")) {
-            if ((Version-Python "py" @("-$v")) -eq $v) { return @{ Exe = "py"; Extra = @("-$v") } }
-        }
-    }
-    $cmd = Get-Command python -ErrorAction SilentlyContinue
-    if ($cmd -and ((Version-Python $cmd.Source @()) -in @("3.11", "3.12"))) { return @{ Exe = $cmd.Source; Extra = @() } }
-    return $null
-}
+. (Join-Path $PSScriptRoot "python_windows.ps1")   # Obtener-Python: paquete, winget o python.org
+
 function Acceso($nombre, $destinoAcceso, $carpetas, [switch]$Minimizado) {
     $shell = New-Object -ComObject WScript.Shell
     foreach ($c in $carpetas) {
@@ -130,20 +113,7 @@ New-Item -ItemType Directory -Force -Path $Destino | Out-Null
 
 # ---------------------------------------------------------------- 1. Python
 Paso 1 "Python"
-$py = Buscar-Python
-if (-not $py) {
-    $instalador = Get-ChildItem (Join-Path $Paquete "python") -Filter "python-*-amd64.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $instalador) { throw "Este equipo no tiene Python 3.11 o 3.12 y el paquete no trae el instalador (carpeta python)." }
-    $dirPy = Join-Path $Destino "python311"
-    Write-Host "  Instalando $($instalador.Name) dentro de la carpeta de la aplicación (1-2 minutos)…"
-    $todos = 0
-    if ($esServidor) { $todos = 1 }
-    $argumentos = "/quiet InstallAllUsers=$todos PrependPath=0 Include_launcher=0 Include_test=0 Include_doc=0 Shortcuts=0 AssociateFiles=0 TargetDir=`"$dirPy`""
-    $p = Start-Process -FilePath $instalador.FullName -ArgumentList $argumentos -Wait -PassThru
-    if ($p.ExitCode -ne 0) { throw "El instalador de Python terminó con código $($p.ExitCode)." }
-    $py = Buscar-Python
-    if (-not $py) { throw "Python no quedó disponible en $dirPy." }
-}
+$py = Obtener-Python -DirDestino (Join-Path $Destino "python311") -CarpetaInstaladores (Join-Path $Paquete "python") -TodosLosUsuarios:$esServidor
 Write-Host "  Python $(Version-Python $py.Exe $py.Extra) listo."
 
 # ---------------------------------------------------------------- 2. Aplicación

@@ -5,3 +5,4 @@
 # Scripts de Windows: finales de línea CRLF al descargarlos (PowerShell 5.1 y cmd)
 *.ps1 text eol=crlf
 *.bat text eol=crlf
+*.sh text eol=lf

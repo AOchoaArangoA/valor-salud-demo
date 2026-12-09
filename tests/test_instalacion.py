@@ -87,3 +87,14 @@ class TestAnclar(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestInstaladorLinux:
+    def test_sintaxis_bash(self):
+        import shutil, subprocess
+        bash = shutil.which("bash")
+        if not bash:
+            import pytest; pytest.skip("sin bash")
+        script = Path(__file__).resolve().parents[1] / "instalacion" / "instalar_linux.sh"
+        assert subprocess.run([bash, "-n", str(script)]).returncode == 0
+        assert b"\r\n" not in script.read_bytes()

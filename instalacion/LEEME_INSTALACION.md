@@ -1,6 +1,6 @@
 # Instalación de Valor en Salud · Retina
 
-Todo se hace con doble clic. No necesita internet ni conocimientos técnicos.
+En Windows todo se hace con doble clic, sin internet ni conocimientos técnicos. En Linux, con un solo comando (sección 3.1).
 
 | Quiero… | Haga doble clic en… |
 |---|---|
@@ -11,6 +11,7 @@ Todo se hace con doble clic. No necesita internet ni conocimientos técnicos.
 | Comprobar que todo funciona | **Verificar instalación** (menú Inicio → Valor en Salud) |
 | Probar todo antes de una visita | Sección 9 de esta guía |
 | Quitar la aplicación | **Desinstalar Valor en Salud** (menú Inicio → Valor en Salud) |
+| Instalar en Linux (Ubuntu) | Un solo comando: sección 3.1 |
 
 Antes de empezar, copie la carpeta del paquete al disco del equipo: no la abra desde la USB ni desde una unidad de red. Si recibió el .zip: clic derecho → Propiedades → marque «Desbloquear» → Aceptar, y luego extraiga.
 
@@ -60,6 +61,38 @@ Lo que deja configurado:
 
 **Inicio de sesión.** El acceso queda limitado a la red interna, y los nombres y documentos de pacientes están ocultos por defecto. Si la Clínica exige inicio de sesión con las cuentas de Windows, vea «Opciones avanzadas».
 
+### 3.1 Servidor o PC con Linux (Ubuntu)
+
+Un solo comando, en una terminal con internet. El instalador consigue Python solo (no hay que instalar nada antes), descarga la aplicación, pregunta la ruta del formulario y el prestador, deja todo funcionando y lo verifica.
+
+Servidor (servicio que arranca con el equipo y carga diaria a las 5:30; pide la clave de sudo):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AOchoaArangoA/valor-salud-demo/main/instalacion/instalar_linux.sh | bash -s -- --servidor
+```
+
+Solo para este equipo (sin sudo):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AOchoaArangoA/valor-salud-demo/main/instalacion/instalar_linux.sh | bash
+```
+
+Si ya tiene el proyecto descargado, desde su carpeta: `bash instalacion/instalar_linux.sh` (o con `--servidor`).
+
+Qué deja:
+
+| | Servidor | Este equipo |
+|---|---|---|
+| Aplicación | `/opt/valorsalud` | `~/.local/share/valorsalud` |
+| Datos (con respaldo) | `/var/lib/valorsalud` | `~/.local/share/valorsalud/datos` |
+| Tablero | `http://<IP del servidor>:8501`, servicio `valor-salud` | menú de aplicaciones → **Valor en Salud** |
+| Cargar formulario | automática a las 5:30 (temporizador `valor-salud-carga.timer`) o `/opt/valorsalud/cargar-formulario.sh` | menú → **Valor en Salud - Cargar formulario** |
+| Verificar / desinstalar | `verificar.sh` y `desinstalar.sh` en la carpeta de la aplicación | igual |
+
+En el servidor la aplicación corre con un usuario propio sin privilegios (`valorsalud`), que debe poder leer la carpeta del formulario. Si `ufw` está activo, el instalador abre el puerto 8501. Para ver el estado: `systemctl status valor-salud`; para ver la última carga: `journalctl -u valor-salud-carga`.
+
+Para actualizar, vuelva a ejecutar el mismo comando: reemplaza la aplicación y conserva la configuración, la ruta anclada y los datos.
+
 ## 4. Pruebas mínimas después de instalar
 
 Toman unos 10 minutos. Si alguna no da el resultado esperado, copie el mensaje de la ventana y envíelo a soporte.
@@ -87,14 +120,14 @@ En servidor, además:
 
 | | PC local | Servidor |
 |---|---|---|
-| Sistema operativo | Windows 10 u 11 de 64 bits | Windows Server 2016 o posterior, 64 bits (recomendado 2019 o 2022) |
+| Sistema operativo | Windows 10 u 11 de 64 bits | Windows Server 2016 o posterior, 64 bits (recomendado 2019 o 2022), o Linux Ubuntu 22.04/24.04 (otras distribuciones con systemd también sirven) |
 | Procesador y memoria | 2 núcleos y 4 GB de RAM (recomendado 8 GB) | 2 vCPU y 4 GB de RAM (recomendado 4 vCPU y 8 GB) |
 | Disco | 1 GB libre para la aplicación, más los datos | 1 GB para la aplicación; para datos, unos 10 MB por cada carga mensual (10 GB alcanzan para años) |
 | Permisos para instalar | Usuario normal, sin administrador | Administrador solo durante la instalación |
 | PowerShell | Permitir ejecutar los `.bat` y PowerShell 5.1 (no bloqueados por AppLocker o directivas de grupo) | Igual |
 | Antivirus | Permitir `python.exe` dentro de la carpeta de instalación | Igual |
 | Red | Ninguna: todo queda en el equipo | Puerto TCP **8501** entrante desde la red interna, también en los firewalls de red. Nombre en el DNS interno (opcional) |
-| Internet | No se necesita | No se necesita |
+| Internet | No se necesita (el paquete trae todo) | Windows: no se necesita. Linux: solo durante la instalación (GitHub, PyPI y los repositorios de Ubuntu) |
 | Formulario en carpeta de red | La cuenta del usuario debe poder leerla | La cuenta del equipo servidor (`DOMINIO\SERVIDOR$`) debe tener lectura en la carpeta |
 | Respaldo | Recomendado: la carpeta de datos | Obligatorio: incluir la carpeta de datos en los respaldos |
 | Navegador de los usuarios | Chrome o Edge actualizados | Chrome o Edge actualizados, en cualquier equipo de la red interna |
@@ -129,13 +162,12 @@ Menú Inicio → Valor en Salud → **Desinstalar Valor en Salud**. Quita la apl
 
 ### 9.1 Armar el paquete (una vez, en su PC con internet)
 
-1. Instale Python 3.11 o 3.12 desde python.org si no lo tiene (marque «Add python.exe to PATH»).
-2. Descargue el proyecto: `https://github.com/AOchoaArangoA/valor-salud-demo/archive/refs/heads/main.zip`, y extráigalo.
-3. En la carpeta extraída, escriba `cmd` en la barra de direcciones del explorador y ejecute:
-   ```
-   py instalacion\preparar_paquete.py
-   ```
-   En unos minutos crea `paquete_ValorSalud_<fecha>` y su `.zip` (unos 130 MB) en esa misma carpeta.
+1. Descargue el proyecto: `https://github.com/AOchoaArangoA/valor-salud-demo/archive/refs/heads/main.zip`, y extráigalo.
+2. En la carpeta extraída, haga doble clic en **Armar paquete.bat**.
+
+No necesita tener Python: si no lo encuentra, lo instala solo (primero con winget, si no con el instalador oficial de python.org), sin pedir administrador. En unos minutos crea `paquete_ValorSalud_<fecha>` y su `.zip` (unos 130 MB) en esa misma carpeta y la abre.
+
+El paquete trae su propio instalador de Python, así que el equipo del prestador tampoco necesita Python ni internet. Si por alguna razón falta, el instalador intenta winget y luego python.org antes de rendirse.
 
 ### 9.2 Probar la instalación local en su PC
 
@@ -173,7 +205,7 @@ Windows Sandbox es un Windows limpio y desechable que corre dentro de su PC: al 
 - **Cambiar la ruta anclada**: en una consola en la carpeta de instalación, `venv\Scripts\python.exe app\tools\cargar_formulario.py --fuente <nueva ruta> --solo-anclar --recordar` (cambia la ruta sin cargar nada).
 - **Instalación sin preguntas**: desde una consola abierta como administrador, en la carpeta del paquete: `"Instalar en servidor.bat" -SinPreguntas -Destino D:\ValorSalud -Datos E:\Datos -Formulario \\equipo\Formularios -Prestador imevi`.
 - **Inicio de sesión con cuentas de Windows y HTTPS por IIS**: `servidor\iis-web.config` (instrucciones dentro). En ese caso la aplicación debe escuchar solo en `127.0.0.1`.
-- **Servidor Linux**: `servidor/valor-salud.service` (systemd) y `servidor/nginx-valor-salud.conf` (proxy con HTTPS, probado con la aplicación).
+- **Servidor Linux**: ver sección 3.1. Opciones del instalador: `--destino`, `--datos`, `--formulario`, `--prestador`, `--version`, `--puerto`, `--sin-preguntas`. Para HTTPS, `servidor/nginx-valor-salud.conf` (proxy probado con la aplicación).
 
 ## 11. Datos y seguridad
 
