@@ -4,14 +4,21 @@
   Quita la aplicación, el servicio, la regla del firewall y los accesos. La carpeta de datos se conserva salvo que se
   pida borrarla.
 #>
-param([string]$Destino = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)))
+param(
+    [string]$Destino = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
+    [switch]$SinPreguntas,     # no pregunta (pruebas automáticas); conserva los datos salvo -BorrarDatos
+    [switch]$BorrarDatos
+)
 $ErrorActionPreference = "Stop"
 $Destino = (Resolve-Path $Destino).Path
 $hayServicio = [bool](Get-ScheduledTask -TaskName "ValorSalud*" -ErrorAction SilentlyContinue)
 $esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if ($hayServicio -and -not $esAdmin) {
     Write-Host "Es una instalación de servidor: se piden permisos de administrador…"
-    Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Destino `"$Destino`""
+    $extra = ""
+    if ($SinPreguntas) { $extra += " -SinPreguntas" }
+    if ($BorrarDatos) { $extra += " -BorrarDatos" }
+    Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Destino `"$Destino`"$extra"
     exit 0
 }
 
@@ -24,7 +31,7 @@ if (Test-Path $envFile) {
 }
 Write-Host "Se desinstalará Valor en Salud de $Destino."
 Write-Host "La carpeta de datos ($datos) se conserva."
-if ((Read-Host "¿Continuar? [s/N]") -notmatch "^[sS]") { Write-Host "Cancelado."; exit 0 }
+if (-not $SinPreguntas -and (Read-Host "¿Continuar? [s/N]") -notmatch "^[sS]") { Write-Host "Cancelado."; exit 0 }
 
 Get-ScheduledTask -TaskName "ValorSalud*" -ErrorAction SilentlyContinue | ForEach-Object {
     Stop-ScheduledTask -TaskName $_.TaskName -ErrorAction SilentlyContinue
@@ -46,7 +53,9 @@ foreach ($c in @("app", "venv", "python311", "certificado")) {
     Remove-Item (Join-Path $Destino $c) -Recurse -Force -ErrorAction SilentlyContinue
 }
 Get-ChildItem $Destino -Filter "*.bat" | Where-Object { $_.Name -ne "Desinstalar.bat" } | Remove-Item -Force
-if ((Read-Host "¿Borrar también la carpeta de datos con los formularios y resultados? [s/N]") -match "^[sS]") {
+$borrar = $BorrarDatos
+if (-not $SinPreguntas) { $borrar = (Read-Host "¿Borrar también la carpeta de datos con los formularios y resultados? [s/N]") -match "^[sS]" }
+if ($borrar) {
     Remove-Item $datos -Recurse -Force -ErrorAction SilentlyContinue
     Write-Host "Datos borrados."
 }
