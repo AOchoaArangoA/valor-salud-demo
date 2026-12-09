@@ -1,0 +1,161 @@
+"""Carga un formulario y ejecuta el pipeline desde la línea de comandos, sin abrir la aplicación.
+
+Es lo que usan los scripts de instalación (instalacion/cargar_formulario.ps1 y «Cargar formulario.bat»). La entrega
+queda versionada y con su log, igual que cuando se carga desde la página «Pipeline de datos».
+
+Fuente «anclada»: con --recordar, la fuente (un archivo o una carpeta), el prestador, la versión y quién carga quedan
+guardados en <carpeta de datos>/fuente_formulario.json. Las siguientes cargas solo necesitan ejecutar el comando sin
+argumentos. Si la fuente es una carpeta, se toma el libro .xlsx/.xlsm más reciente que haya en ella.
+
+Ejemplos:
+  python tools/cargar_formulario.py --fuente "C:\\Formularios\\Formulario.xlsm" --prestador imevi --version 5.4.0 --usuario "Ana" --recordar
+  python tools/cargar_formulario.py --fuente "C:\\Formularios"          (carpeta: toma el libro más reciente)
+  python tools/cargar_formulario.py                                     (usa la fuente recordada)
+  python tools/cargar_formulario.py --mostrar                           (muestra la fuente recordada y sale)
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ARCHIVO_FUENTE = "fuente_formulario.json"
+EXT_LIBRO = (".xlsx", ".xlsm")
+
+
+def _argumentos(argv=None) -> argparse.Namespace:
+    ap = argparse.ArgumentParser(description="Carga un formulario de Valor en Salud y ejecuta el pipeline.")
+    ap.add_argument("--fuente", help="Libro del formulario (.xlsx/.xlsm) o carpeta donde se deja (se toma el más reciente).")
+    ap.add_argument("--prestador", help="Nombre corto del prestador, p. ej. imevi.")
+    ap.add_argument("--version", help="Versión del formulario, p. ej. 5.4.0.")
+    ap.add_argument("--usuario", help="Quién carga (queda en el registro de la entrega).")
+    ap.add_argument("--ecv", help="Resultado de calidad de vida (opcional, .xlsx).")
+    ap.add_argument("--costos", help="Tabla de costos en un archivo aparte (opcional). Sin ella se usa la hoja maestra_costos del formulario.")
+    ap.add_argument("--datos", help="Carpeta de datos. Por defecto, VLM_DATA_ROOT (archivo .env) o data/ del proyecto.")
+    ap.add_argument("--recordar", action="store_true", help="Guarda estos datos como fuente fija para las próximas cargas.")
+    ap.add_argument("--mostrar", action="store_true", help="Muestra la fuente recordada y sale.")
+    ap.add_argument("--forzar", action="store_true", help="Carga el libro aunque ese mismo archivo ya se haya cargado.")
+    return ap.parse_args(argv)
+
+
+def elegir_libro(fuente: Path) -> Path:
+    """Un archivo se usa tal cual; en una carpeta se toma el libro de Excel modificado más recientemente."""
+    if fuente.is_dir():
+        libros = [p for p in fuente.iterdir() if p.is_file() and p.suffix.lower() in EXT_LIBRO and not p.name.startswith("~$")]
+        if not libros:
+            raise SystemExit(f"No hay libros .xlsx o .xlsm en la carpeta {fuente}")
+        return max(libros, key=lambda p: p.stat().st_mtime)
+    if not fuente.is_file():
+        raise SystemExit(f"No existe el archivo {fuente}")
+    if fuente.suffix.lower() not in EXT_LIBRO:
+        raise SystemExit(f"El archivo debe ser .xlsx o .xlsm: {fuente.name}")
+    return fuente
+
+
+def ya_cargado(datos: Path, prestador_slug: str, libro: Path) -> str | None:
+    """Carpeta de una entrega anterior del mismo prestador con exactamente el mismo archivo (misma huella SHA-256)."""
+    huella = hashlib.sha256(libro.read_bytes()).hexdigest()
+    for manifest in sorted((datos / "raw" / prestador_slug).glob("*/manifest.json")):
+        try:
+            archivos = json.loads(manifest.read_text(encoding="utf-8")).get("archivos", {})
+        except (OSError, ValueError):
+            continue
+        if any(a.get("sha256") == huella for a in archivos.values()):
+            return manifest.parent.name
+    return None
+
+
+def _pedir_archivo() -> str:
+    """Sin fuente indicada ni recordada: ventana para elegir el libro; si no hay entorno gráfico, se pregunta en la consola."""
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+        raiz = tk.Tk()
+        raiz.withdraw()
+        ruta = filedialog.askopenfilename(title="Elija el libro del formulario",
+                                          filetypes=[("Libro de Excel", "*.xlsm *.xlsx"), ("Todos", "*.*")])
+        raiz.destroy()
+        return ruta
+    except Exception:
+        return input("Ruta del libro del formulario (.xlsm o .xlsx): ").strip().strip('"')
+
+
+def main(argv=None) -> int:
+    args = _argumentos(argv)
+    if args.datos:
+        os.environ["VLM_DATA_ROOT"] = str(Path(args.datos).expanduser().resolve())
+    sys.path.insert(0, str(ROOT))
+    from pipeline import config, ingest  # después de fijar VLM_DATA_ROOT: config la lee al importarse
+
+    datos = config.DATA_ROOT
+    ruta_fuente = datos / ARCHIVO_FUENTE
+    guardada = json.loads(ruta_fuente.read_text(encoding="utf-8")) if ruta_fuente.is_file() else {}
+    if args.mostrar:
+        print(f"Carpeta de datos: {datos}")
+        print(json.dumps(guardada, ensure_ascii=False, indent=2) if guardada else "No hay una fuente recordada.")
+        return 0
+
+    fuente = args.fuente or guardada.get("fuente") or _pedir_archivo()
+    if not fuente:
+        print("No se eligió ningún formulario.")
+        return 1
+    valores = {
+        "fuente": str(Path(fuente).expanduser().resolve()),
+        "prestador": args.prestador or guardada.get("prestador") or input("Prestador (nombre corto, p. ej. imevi): ").strip(),
+        "version": args.version or guardada.get("version") or input("Versión del formulario (p. ej. 5.4.0): ").strip(),
+        "usuario": args.usuario or guardada.get("usuario") or input("Quién carga: ").strip(),
+        "ecv": args.ecv or guardada.get("ecv"),
+        "costos": args.costos or guardada.get("costos"),
+    }
+    libro = elegir_libro(Path(valores["fuente"]))
+    print(f"Formulario: {libro}\nPrestador: {valores['prestador']} · versión {valores['version']} · carga {valores['usuario']}")
+    print(f"Carpeta de datos: {datos}\n")
+
+    previa = ya_cargado(datos, ingest._slug(valores["prestador"]), libro)
+    if previa and not args.forzar:
+        print(f"Este mismo archivo ya se cargó (entrega {previa}). No se vuelve a procesar; use --forzar para cargarlo de nuevo.")
+        return 0
+
+    ecv = Path(valores["ecv"]) if valores["ecv"] else None
+    costos = Path(valores["costos"]) if valores["costos"] else None
+    for nombre, ruta in (("calidad de vida", ecv), ("costos", costos)):
+        if ruta is not None and not ruta.is_file():
+            raise SystemExit(f"No existe el archivo de {nombre}: {ruta}")
+    try:
+        res = ingest.registrar_entrega(
+            prestador=valores["prestador"], version=valores["version"], usuario=valores["usuario"],
+            libro=libro.read_bytes(), libro_nombre=libro.name,
+            ecv=ecv.read_bytes() if ecv else None, ecv_nombre=ecv.name if ecv else "ecv.xlsx",
+            costos_modo="archivo" if costos else "libro", costos=costos.read_bytes() if costos else None,
+            costos_nombre=costos.name if costos else "costos.xlsx",
+            en_vivo=lambda linea: print(linea, flush=True))
+    except ingest.CargaError as e:
+        print(f"\nNO SE CARGÓ: {e}")
+        return 1
+
+    if args.recordar:
+        datos.mkdir(parents=True, exist_ok=True)
+        valores["recordado_el"] = f"{date.today():%Y-%m-%d}"
+        ruta_fuente.write_text(json.dumps(valores, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"\nFuente recordada en {ruta_fuente}: la próxima vez basta con ejecutar el comando sin argumentos.")
+
+    meta = json.loads((res["processed"] / "metadata.json").read_text(encoding="utf-8"))
+    calidad = meta.get("calidad_insumo", {})
+    print(f"\nLISTO. Entrega guardada en {res['raw']}")
+    print(f"Resultados en {res['processed']} ({meta.get('filas_mart', '?')} paciente-ojo reingreso)")
+    for clave, texto in (("aplicaciones_no_intravitreas", "aplicaciones de otros tratamientos (no cuentan como inyección)"),
+                         ("con_dosis_calculado", "consecutivos de dosis calculados"),
+                         ("consultas_av_no_corregida", "agudezas visuales no corregidas (fuera de los cálculos de AV)")):
+        if calidad.get(clave):
+            print(f"  · {calidad[clave]} {texto}")
+    print("Abra el tablero para ver los resultados.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
