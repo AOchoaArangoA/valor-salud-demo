@@ -9,6 +9,7 @@ Todo se hace con doble clic. No necesita internet ni conocimientos técnicos.
 | Ver el tablero | **Valor en Salud** (escritorio) · en servidor: la dirección que muestra el instalador |
 | Cargar el formulario del mes | **Valor en Salud - Cargar formulario** (escritorio) |
 | Comprobar que todo funciona | **Verificar instalación** (menú Inicio → Valor en Salud) |
+| Probar todo antes de una visita | Sección 9 de esta guía |
 | Quitar la aplicación | **Desinstalar Valor en Salud** (menú Inicio → Valor en Salud) |
 
 Antes de empezar, copie la carpeta del paquete al disco del equipo: no la abra desde la USB ni desde una unidad de red. Si recibió el .zip: clic derecho → Propiedades → marque «Desbloquear» → Aceptar, y luego extraiga.
@@ -124,17 +125,45 @@ Menú Inicio → Valor en Salud → **Desinstalar Valor en Salud**. Quita la apl
 | En servidor, los usuarios no llegan a la dirección | Revise que estén en la red interna o la VPN y que el puerto 8501 no esté bloqueado por un firewall de red |
 | La carga automática no procesa el formulario | Programador de tareas → «ValorSalud - Carga diaria» → Historial. El servidor debe poder leer la carpeta del formulario |
 
-## 9. Para quien prepara la visita
+## 9. Para quien prepara la visita: armar el paquete y probarlo
 
-**Un día antes**, en un equipo con internet y Python, desde la carpeta del proyecto:
+### 9.1 Armar el paquete (una vez, en su PC con internet)
 
-```
-python instalacion/preparar_paquete.py
-```
+1. Instale Python 3.11 o 3.12 desde python.org si no lo tiene (marque «Add python.exe to PATH»).
+2. Descargue el proyecto: `https://github.com/AOchoaArangoA/valor-salud-demo/archive/refs/heads/main.zip`, y extráigalo.
+3. En la carpeta extraída, escriba `cmd` en la barra de direcciones del explorador y ejecute:
+   ```
+   py instalacion\preparar_paquete.py
+   ```
+   En unos minutos crea `paquete_ValorSalud_<fecha>` y su `.zip` (unos 130 MB) en esa misma carpeta.
 
-Crea `paquete_ValorSalud_<fecha>` y su `.zip` (unos 130 MB). Pruébelo en un PC con Windows con **Instalar en este PC** y haga las pruebas mínimas de la sección 4. Luego copie la carpeta y el .zip a una USB.
+### 9.2 Probar la instalación local en su PC
 
-**Qué llevar:** la USB con el paquete, un portátil con la aplicación instalada (para la demostración y como plan B) y esta guía.
+1. Abra `paquete_ValorSalud_<fecha>` y haga doble clic en **Instalar en este PC**.
+2. Cuando pregunte la ruta del formulario, use la carpeta `prueba` del paquete (trae un formulario sintético). Prestador: `prueba`.
+3. Haga las pruebas mínimas de la sección 4.
+4. Al terminar, desinstale desde el menú Inicio (responda «s» para borrar también los datos de prueba).
+
+No toca nada fuera de `%LOCALAPPDATA%\ValorSalud` ni necesita permisos de administrador.
+
+### 9.3 Probar la instalación en servidor sin un servidor: Windows Sandbox
+
+Windows Sandbox es un Windows limpio y desechable que corre dentro de su PC: al cerrarlo se borra todo. Viene con Windows 10 y 11 Pro, Enterprise y Education.
+
+1. Actívelo una sola vez: menú Inicio → «Activar o desactivar las características de Windows» → marque **Espacio aislado de Windows** (Windows Sandbox) → Aceptar → reinicie.
+2. En el paquete, abra la carpeta `sandbox` y haga doble clic en **Probar en Windows Sandbox**. Se abre el Sandbox con el paquete en `C:\paquete`.
+3. Dentro del Sandbox, doble clic en **Instalar en servidor**. Como ruta del formulario escriba `C:\paquete\prueba` y como prestador `prueba`.
+4. Haga las pruebas mínimas de la sección 4:
+   - La prueba 9 (otro PC): dentro del Sandbox ejecute `ipconfig`, y desde el navegador de su PC abra `http://<esa IP>:8501`. Si su red no lo permite, ábralo con el navegador dentro del Sandbox.
+   - La prueba 10 (reinicio) no se puede hacer en el Sandbox: en su lugar, en el Programador de tareas, finalice la tarea «ValorSalud» y vuelva a ejecutarla.
+   - La prueba 11 (carga diaria) sí se puede hacer.
+5. Cierre la ventana del Sandbox: todo se borra.
+
+**Sin Windows Sandbox** (Windows Home): instale en modo servidor en su propio PC, haga las pruebas y desinstale después desde el menú Inicio (quita el servicio y la regla del firewall). Otra opción, más lenta, es una máquina virtual con Windows Server de evaluación (gratuita por 180 días) en Hyper-V o VirtualBox.
+
+### 9.4 Qué llevar y qué pedir
+
+**Qué llevar:** la USB con el paquete probado, un portátil con la aplicación instalada (para la demostración y como plan B) y esta guía.
 
 **Qué pedir al prestador:** el nombre corto del prestador y la versión de su formulario; la carpeta donde dejará el formulario cada mes; quién carga y quién consulta; el archivo de calidad de vida, si lo tienen, y la tabla maestra de costos diligenciada. Para servidor, además, los requisitos de la sección 5.
 

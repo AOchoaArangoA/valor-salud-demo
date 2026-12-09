@@ -9,6 +9,7 @@ El paquete queda así (cópielo a una USB o compártalo):
       Instalar en este PC.bat   doble clic: instalación local (sin administrador)
       Instalar en servidor.bat  doble clic: instalación en servidor (pide administrador)
       certificado/              opcional: cert.pem y key.pem para HTTPS en servidor
+      sandbox/                  «Probar en Windows Sandbox»: prueba la instalación en un Windows desechable
       LEEME_INSTALACION.md      pasos y solución de problemas
       app/                      la aplicación (sin datos de prestadores)
       wheels/                   librerías de Python para Windows (instalación sin internet)
@@ -96,6 +97,10 @@ def escribir_lanzador(destino: Path) -> None:
                 "pause\r\n")
     (destino / "Instalar en este PC.bat").write_bytes(local.encode("ascii"))
     (destino / "Instalar en servidor.bat").write_bytes(servidor.encode("ascii"))
+    pruebas = destino / "sandbox"           # herramienta para probar sin tocar el equipo (Windows Sandbox)
+    pruebas.mkdir()
+    for f in (ROOT / "instalacion" / "pruebas").glob("*.bat"):
+        shutil.copy2(f, pruebas / f.name)
     cert = destino / "certificado"
     cert.mkdir()
     (cert / "LEEME.txt").write_text(
