@@ -19,6 +19,7 @@ jobs:
       - name: Dejar el equipo sin Python (como un servidor recien instalado)
         shell: powershell
         run: |
+          $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\resultados" | Out-Null
           $limpio = ($env:PATH -split ';' | Where-Object { $_ -and $_ -notmatch 'Python|hostedtoolcache' }) -join ';'
           "PATH=$limpio" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
@@ -27,13 +28,14 @@ jobs:
       - name: Armar el paquete con "Armar paquete.bat"
         shell: powershell
         run: |
+          $ErrorActionPreference = 'Continue'
           $res = "$env:GITHUB_WORKSPACE\resultados"
-          "Python visible: $([bool](Get-Command python -ErrorAction SilentlyContinue)) / py: $([bool](Get-Command py -ErrorAction SilentlyContinue))" | Out-File "$res\1_armar_paquete.txt" -Encoding utf8
+          "Python visible: $((Get-Command python -ErrorAction SilentlyContinue).Source) / py: $((Get-Command py -ErrorAction SilentlyContinue).Source)" | Out-File "$res\1_armar_paquete.txt" -Encoding utf8
           $t0 = Get-Date
           "`r`n" | & ".\Armar paquete.bat" 2>&1 | ForEach-Object { "$_" } | Tee-Object -Variable salida | Write-Host
           $salida | Out-File "$res\1_armar_paquete.txt" -Append -Encoding utf8
           $paq = Get-ChildItem $env:GITHUB_WORKSPACE -Directory -Filter "paquete_ValorSalud_*" | Select-Object -First 1
-          if (-not $paq) { throw "No se armo el paquete" }
+          if (-not $paq) { "FALLA  'Armar paquete.bat' no armo el paquete (ver 1_armar_paquete.txt)" | Out-File "$res\resumen.txt" -Encoding utf8; exit 1 }
           $min = [math]::Round(((Get-Date) - $t0).TotalMinutes, 1)
           $mb = [math]::Round(((Get-ChildItem $paq.FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB), 0)
           "OK     'Armar paquete.bat' arma el paquete sin Python previo ($min min, $mb MB)" | Out-File "$res\resumen.txt" -Encoding utf8
@@ -42,6 +44,7 @@ jobs:
       - name: Herramienta de capturas (Chrome del equipo)
         shell: powershell
         run: |
+          $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Force -Path C:\pw | Out-Null
           Copy-Item .github\pruebas-windows\captura.js C:\pw\
           npm install --prefix C:\pw --no-audit --no-fund playwright-core@1.49.1 | Out-Null
@@ -50,6 +53,7 @@ jobs:
         id: instalar
         shell: powershell
         run: |
+          $ErrorActionPreference = 'Continue'
           & .github\pruebas-windows\probar_servidor.ps1 -Paquete $env:PAQUETE -Resultados "$env:GITHUB_WORKSPACE\resultados"
           exit $LASTEXITCODE
 
@@ -57,6 +61,7 @@ jobs:
         if: always()
         shell: powershell
         run: |
+          $ErrorActionPreference = 'Continue'
           $res = "$env:GITHUB_WORKSPACE\resultados"
           $ip = (Get-Content "$res\ip.txt" -ErrorAction SilentlyContinue) | Select-Object -First 1
           if (-not $ip) { $ip = "localhost" }
@@ -68,6 +73,7 @@ jobs:
         if: always()
         shell: powershell
         run: |
+          $ErrorActionPreference = 'Continue'
           & .github\pruebas-windows\actualizar_y_desinstalar.ps1 -Paquete $env:PAQUETE -Resultados "$env:GITHUB_WORKSPACE\resultados"
           exit $LASTEXITCODE
 
