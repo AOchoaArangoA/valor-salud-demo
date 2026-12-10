@@ -113,7 +113,7 @@ New-Item -ItemType Directory -Force -Path $Destino | Out-Null
 
 # ---------------------------------------------------------------- 1. Python
 Paso 1 "Python"
-$py = Obtener-Python -DirDestino (Join-Path $Destino "python311") -CarpetaInstaladores (Join-Path $Paquete "python") -TodosLosUsuarios:$esServidor
+$py = Obtener-Python -DirDestino (Join-Path $Destino "python311") -CarpetaInstaladores (Join-Path $Paquete "python") -TodosLosUsuarios:$esServidor -PreferirPaquete:$esServidor
 Write-Host "  Python $(Version-Python $py.Exe $py.Extra) listo."
 
 # ---------------------------------------------------------------- 2. Aplicación
@@ -265,6 +265,17 @@ if ($esServidor) {
     Start-ScheduledTask -TaskName "ValorSalud"
     Write-Host "  Servicio «ValorSalud» activo: arranca solo con el servidor y se reinicia si falla."
     Write-Host "  Firewall: puerto $Puerto abierto para la red interna."
+    # un PC con Windows 10/11 usado como servidor se suspende solo: con corriente, no debe dormir
+    & powercfg /change standby-timeout-ac 0 2>$null | Out-Null
+    & powercfg /change hibernate-timeout-ac 0 2>$null | Out-Null
+    Write-Host "  Energía: el equipo ya no se suspende mientras esté conectado a la corriente."
+    $publicas = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq "Public" })
+    if ($publicas.Count -gt 0) {
+        Write-Host ""
+        Write-Host "  ATENCIÓN: la red «$($publicas[0].Name)» está marcada como Pública y Windows bloquea el puerto en redes públicas." -ForegroundColor Yellow
+        Write-Host "  Los demás equipos no podrán entrar hasta que TI la marque como Privada o de Dominio:" -ForegroundColor Yellow
+        Write-Host "    Configuración > Red e Internet > (su conexión) > Tipo de perfil de red: Privada" -ForegroundColor Yellow
+    }
 
     if ($anclado) {
         $accionCarga = New-ScheduledTaskAction -Execute $vpy -WorkingDirectory $app -Argument "tools\cargar_formulario.py --sin-preguntas"
@@ -296,6 +307,9 @@ if ($esServidor) {
     Write-Host ""
     Write-Host "  Comparta esta dirección con los usuarios:" -ForegroundColor Green
     Write-Host "     ${protocolo}://${nombre}:$Puerto" -ForegroundColor White
+    $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -notlike "127.*" -and $_.IPAddress -notlike "169.254.*" } | Select-Object -ExpandProperty IPAddress)
+    foreach ($ip in $ips) { Write-Host "     ${protocolo}://${ip}:$Puerto   (si el nombre no funciona)" }
     Write-Host ""
     Write-Host "  Cargar un formulario: «Valor en Salud - Cargar formulario» en el escritorio, o desde la aplicación (Pipeline de datos)."
 } else {

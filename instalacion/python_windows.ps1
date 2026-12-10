@@ -51,10 +51,17 @@ function Obtener-Python {
     param(
         [Parameter(Mandatory = $true)] [string]$DirDestino,   # dónde instalarlo si hay que instalarlo
         [string]$CarpetaInstaladores = "",                     # carpeta python\ del paquete (opcional)
-        [switch]$TodosLosUsuarios                              # servidor: el servicio corre con otra cuenta
+        [switch]$TodosLosUsuarios,                             # servidor: el servicio corre con otra cuenta
+        [switch]$PreferirPaquete                               # servidor: no depender de un Python de algún usuario
     )
-    $py = Buscar-Python $DirDestino
-    if ($py) { return $py }
+    $propio = Join-Path $DirDestino "python.exe"
+    $hayInstalador = $CarpetaInstaladores -and (Get-ChildItem $CarpetaInstaladores -Filter "python-*-amd64.exe" -ErrorAction SilentlyContinue)
+    if ($PreferirPaquete -and $hayInstalador) {
+        if (Test-Path $propio) { return @{ Exe = $propio; Extra = @() } }
+    } else {
+        $py = Buscar-Python $DirDestino
+        if ($py) { return $py }
+    }
 
     # 2. instalador del paquete
     if ($CarpetaInstaladores) {

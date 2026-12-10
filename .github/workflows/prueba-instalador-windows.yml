@@ -1,0 +1,86 @@
+name: prueba-instalador-windows
+# Prueba el instalador de servidor en un Windows real, sin Python instalado, como lo encontraria TI.
+# El informe (resumen, salidas y capturas) queda en la rama resultados-prueba-windows.
+on:
+  push:
+    branches: [prueba-windows]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  servidor:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dejar el equipo sin Python (como un servidor recien instalado)
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\resultados" | Out-Null
+          $limpio = ($env:PATH -split ';' | Where-Object { $_ -and $_ -notmatch 'Python|hostedtoolcache' }) -join ';'
+          "PATH=$limpio" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          foreach ($f in "C:\Windows\py.exe", "C:\Windows\pyw.exe") { if (Test-Path $f) { Rename-Item $f "$f.oculto" } }
+
+      - name: Armar el paquete con "Armar paquete.bat"
+        shell: powershell
+        run: |
+          $res = "$env:GITHUB_WORKSPACE\resultados"
+          "Python visible: $([bool](Get-Command python -ErrorAction SilentlyContinue)) / py: $([bool](Get-Command py -ErrorAction SilentlyContinue))" | Out-File "$res\1_armar_paquete.txt" -Encoding utf8
+          $t0 = Get-Date
+          "`r`n" | & ".\Armar paquete.bat" 2>&1 | ForEach-Object { "$_" } | Tee-Object -Variable salida | Write-Host
+          $salida | Out-File "$res\1_armar_paquete.txt" -Append -Encoding utf8
+          $paq = Get-ChildItem $env:GITHUB_WORKSPACE -Directory -Filter "paquete_ValorSalud_*" | Select-Object -First 1
+          if (-not $paq) { throw "No se armo el paquete" }
+          $min = [math]::Round(((Get-Date) - $t0).TotalMinutes, 1)
+          $mb = [math]::Round(((Get-ChildItem $paq.FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB), 0)
+          "OK     'Armar paquete.bat' arma el paquete sin Python previo ($min min, $mb MB)" | Out-File "$res\resumen.txt" -Encoding utf8
+          "PAQUETE=$($paq.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Herramienta de capturas (Chrome del equipo)
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path C:\pw | Out-Null
+          Copy-Item .github\pruebas-windows\captura.js C:\pw\
+          npm install --prefix C:\pw --no-audit --no-fund playwright-core@1.49.1 | Out-Null
+
+      - name: Instalar como servidor y revisar
+        id: instalar
+        shell: powershell
+        run: |
+          & .github\pruebas-windows\probar_servidor.ps1 -Paquete $env:PAQUETE -Resultados "$env:GITHUB_WORKSPACE\resultados"
+          exit $LASTEXITCODE
+
+      - name: Capturas del tablero desde la IP del equipo
+        if: always()
+        shell: powershell
+        run: |
+          $res = "$env:GITHUB_WORKSPACE\resultados"
+          $ip = (Get-Content "$res\ip.txt" -ErrorAction SilentlyContinue) | Select-Object -First 1
+          if (-not $ip) { $ip = "localhost" }
+          node C:\pw\captura.js "http://${ip}:8501" $res
+          if ($LASTEXITCODE -eq 0) { "OK     Capturas del tablero abierto por la IP (tablero.png, pipeline.png)" | Out-File "$res\resumen.txt" -Append -Encoding utf8 }
+          else { "FALLA  No se pudieron tomar las capturas del tablero" | Out-File "$res\resumen.txt" -Append -Encoding utf8 }
+
+      - name: Actualizar y desinstalar
+        if: always()
+        shell: powershell
+        run: |
+          & .github\pruebas-windows\actualizar_y_desinstalar.ps1 -Paquete $env:PAQUETE -Resultados "$env:GITHUB_WORKSPACE\resultados"
+          exit $LASTEXITCODE
+
+      - name: Publicar el informe en la rama resultados-prueba-windows
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp -r resultados /c/informe
+          cd /c/informe
+          echo "commit probado: ${GITHUB_SHA}" > commit.txt
+          git init -q && git checkout -q -b resultados-prueba-windows
+          git config user.name "prueba-windows" && git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -qm "Informe de la prueba del instalador en Windows (${GITHUB_SHA::7})"
+          git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" resultados-prueba-windows
