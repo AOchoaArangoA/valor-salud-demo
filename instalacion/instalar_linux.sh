@@ -79,7 +79,7 @@ for _ in 1 2 3; do
 done
 QUIEN="servidor"
 if [ -n "$FORMULARIO" ]; then
-  for _ in 1 2 3; do [ -n "$PRESTADOR" ] && break; PRESTADOR="$(preguntar "Nombre corto del prestador (p. ej. imevi)" "")"; done
+  for _ in 1 2 3; do [ -n "$PRESTADOR" ] && break; PRESTADOR="$(preguntar "Nombre corto del prestador (p. ej. las siglas de la institución)" "")"; done
   VERSION_FORM="$(preguntar "Versión del formulario" "$VERSION_FORM")"
   [ "$MODO" = "local" ] && QUIEN="$(preguntar "Su nombre (queda registrado en cada carga)" "${USER:-usuario}")"
 fi

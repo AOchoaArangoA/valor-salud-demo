@@ -10,7 +10,7 @@ más reciente que haya en ella. --recordar actualiza lo guardado con los valores
 programada (no pregunta nada y, si el archivo ya se cargó, termina sin hacer nada).
 
 Ejemplos:
-  python tools/cargar_formulario.py --fuente "C:\\Formularios\\Formulario.xlsm" --prestador imevi --version 5.4.0 --usuario "Ana" --recordar
+  python tools/cargar_formulario.py --fuente "C:\\Formularios\\Formulario.xlsm" --prestador prestador1 --version 5.4.0 --usuario "Ana" --recordar
   python tools/cargar_formulario.py --fuente "C:\\Formularios"          (carpeta: toma el libro más reciente)
   python tools/cargar_formulario.py                                     (usa la fuente recordada)
   python tools/cargar_formulario.py --mostrar                           (muestra la fuente recordada y sale)
@@ -33,7 +33,7 @@ EXT_LIBRO = (".xlsx", ".xlsm")
 def _argumentos(argv=None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description="Carga un formulario de Valor en Salud y ejecuta el pipeline.")
     ap.add_argument("--fuente", help="Libro del formulario (.xlsx/.xlsm) o carpeta donde se deja (se toma el más reciente).")
-    ap.add_argument("--prestador", help="Nombre corto del prestador, p. ej. imevi.")
+    ap.add_argument("--prestador", help="Nombre corto del prestador, p. ej. las siglas de la institución.")
     ap.add_argument("--version", help="Versión del formulario, p. ej. 5.4.0.")
     ap.add_argument("--usuario", help="Quién carga (queda en el registro de la entrega).")
     ap.add_argument("--ecv", help="Resultado de calidad de vida (opcional, .xlsx).")
@@ -148,7 +148,7 @@ def main(argv=None) -> int:
         return 1
     valores = {
         "fuente": str(Path(fuente).expanduser().resolve()),
-        "prestador": args.prestador or guardada.get("prestador") or preguntar("Nombre corto del prestador (p. ej. imevi)", os.getenv("VLM_PRESTADOR_DEFECTO", "")),
+        "prestador": args.prestador or guardada.get("prestador") or preguntar("Nombre corto del prestador (p. ej. las siglas de la institución)", os.getenv("VLM_PRESTADOR_DEFECTO", "")),
         "version": args.version or guardada.get("version") or preguntar("Versión del formulario", "5.4.0"),
         "usuario": args.usuario or guardada.get("usuario") or preguntar("Su nombre (queda registrado en la carga)"),
         "ecv": args.ecv or guardada.get("ecv"),

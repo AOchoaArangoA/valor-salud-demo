@@ -9,7 +9,7 @@
   Si el mismo archivo ya se cargó, no se vuelve a procesar (use -Forzar para cargarlo de nuevo).
 
 .EXAMPLE
-  .\cargar_formulario.ps1 -Fuente "\\servidor\compartida\Formularios" -Prestador imevi -Version 5.4.0 -Usuario "Ana" -Recordar
+  .\cargar_formulario.ps1 -Fuente "\\servidor\compartida\Formularios" -Prestador prestador1 -Version 5.4.0 -Usuario "Ana" -Recordar
   .\cargar_formulario.ps1                     # usa la fuente anclada
   .\cargar_formulario.ps1 -Mostrar            # muestra la fuente anclada
 #>

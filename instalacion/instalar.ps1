@@ -101,7 +101,7 @@ for ($i = 0; $i -lt 3; $i++) {
     Write-Host "  No encuentro $r. Revise la ruta e intente de nuevo." -ForegroundColor Yellow
 }
 if ($Formulario) {
-    for ($i = 0; $i -lt 3 -and -not $Prestador; $i++) { $Prestador = Preguntar "Nombre corto del prestador (p. ej. imevi)" "" }
+    for ($i = 0; $i -lt 3 -and -not $Prestador; $i++) { $Prestador = Preguntar "Nombre corto del prestador (p. ej. las siglas de la institución)" "" }
     $VersionFormulario = Preguntar "Versión del formulario" $VersionFormulario
     $quienCarga = "carga automática del servidor"
     if (-not $esServidor) { $quienCarga = Preguntar "Su nombre (queda registrado en cada carga)" $env:USERNAME }
