@@ -18,3 +18,6 @@ data/reference/sintetico/
 
 # Gestión de incumplimientos registrada en la app (datos de pacientes): nunca al repositorio
 data/gestion/
+
+# Paquetes de instalación armados localmente (instalacion/preparar_paquete.py)
+paquete_ValorSalud_*

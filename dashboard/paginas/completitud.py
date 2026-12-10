@@ -33,7 +33,7 @@ def _resultados(corrida: dict, llave) -> None:
     a.metric("Paciente-ojo reingreso", f"{len(mart):,}".replace(",", "."))
     b.metric("Variables revisadas", len(res))
     c.metric("Variables completas (100 %)", int((res["% de quienes podían tenerlo"].round(1) >= 100).sum()))
-    st.dataframe(res, hide_index=True, use_container_width=True,
+    st.dataframe(res, hide_index=True, width="stretch",
                  column_config={"% del total": barra("% del total"),
                                 "% de quienes podían tenerlo": barra("% de quienes podían tenerlo",
                                                                      "Para S52, S104 y año 2: solo cuenta a quienes ya llevan el tiempo de seguimiento necesario.")})
@@ -47,7 +47,7 @@ def _resultados(corrida: dict, llave) -> None:
              "Dato que lo sostiene": f"OCT con líquido subretiniano: {dq.get('oct_srf_completo_pct', '—')} % con dato"},
             {"Indicador": "Cumplimiento de la fecha programada", "Evaluable": "Sí" if dq.get("cumplimiento_programacion_evaluable") else "No",
              "Dato que lo sostiene": f"Fecha programada: {dq.get('fecha_programacion_completa_pct', '—')} % con dato"},
-        ]), hide_index=True, use_container_width=True)
+        ]), hide_index=True, width="stretch")
 
 
 st.title("Completitud de datos")
@@ -86,7 +86,7 @@ with t_form:
         a.metric("Hojas revisadas", len(resumen))
         b.metric("Filas en total", f"{int(resumen['Filas'].sum()):,}".replace(",", "."))
         c.metric("Columnas obligatorias incompletas", int(resumen["Obligatorias incompletas"].sum()))
-        st.dataframe(resumen, hide_index=True, use_container_width=True,
+        st.dataframe(resumen, hide_index=True, width="stretch",
                      column_config={"Completitud de columnas obligatorias": barra("Completitud de columnas obligatorias",
                                                                                  "Promedio del % de celdas con dato en las columnas que el proceso exige.")})
         st.markdown("##### Cruces entre hojas")
@@ -95,14 +95,14 @@ with t_form:
         if rep["cruces"]:
             cr = pd.DataFrame(rep["cruces"]).rename(columns={"tipo": "Tipo", "cruce": "Cruce", "llave": "Llave", "total": "Total",
                                                               "cumplen": "Cumplen", "no_cumplen": "No cumplen", "pct": "% que cumple"})
-            st.dataframe(cr, hide_index=True, use_container_width=True, column_config={"% que cumple": barra("% que cumple")})
+            st.dataframe(cr, hide_index=True, width="stretch", column_config={"% que cumple": barra("% que cumple")})
         st.markdown("##### Detalle por columna")
         hoja = st.selectbox("Hoja", resumen["Hoja"].tolist(), key="comp-hoja")
         solo_oblig = st.toggle("Solo columnas obligatorias", value=False, key="comp-oblig")
         d = detalle[detalle["Hoja"] == hoja]
         if solo_oblig:
             d = d[d["Obligatoria"] == "Sí"]
-        st.dataframe(d.drop(columns="Hoja").sort_values("Completitud"), hide_index=True, use_container_width=True,
+        st.dataframe(d.drop(columns="Hoja").sort_values("Completitud"), hide_index=True, width="stretch",
                      column_config={"Completitud": barra("Completitud")})
         st.caption(f"Reporte calculado el {comun.fecha(rep.get('generado'))}, sobre el libro tal como llegó (antes de cualquier cálculo).")
 

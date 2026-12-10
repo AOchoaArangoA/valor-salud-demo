@@ -130,7 +130,7 @@ def historial() -> None:
     a.metric("Ejecuciones registradas", len(tabla))
     b.metric("Última ejecución exitosa", exitos["Inicio"].iloc[0] if len(exitos) else "—")
     c.metric("Ejecuciones con falla", int((~tabla["Estado"].str.contains("Éxito")).sum()))
-    st.dataframe(tabla.drop(columns=["id", "_orden"]), hide_index=True, use_container_width=True,
+    st.dataframe(tabla.drop(columns=["id", "_orden"]), hide_index=True, width="stretch",
                  column_config={"Mensaje": st.column_config.TextColumn(width="large")})
     st.caption("«Avisos» cuenta las advertencias del proceso (p. ej. campos insuficientes para un indicador); se leen en el log.")
     st.markdown("##### Log de una ejecución")

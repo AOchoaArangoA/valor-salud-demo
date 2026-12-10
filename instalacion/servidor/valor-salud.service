@@ -1,0 +1,25 @@
+# Servicio systemd de Valor en Salud · Retina (servidor Linux).
+# Supone la instalación en /opt/valorsalud (app/ y venv/) y una cuenta de servicio «valorsalud» sin privilegios:
+#   sudo useradd --system --home /opt/valorsalud valorsalud
+#   sudo cp valor-salud.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#   sudo systemctl enable --now valor-salud && systemctl status valor-salud
+# La carpeta de datos se configura en /opt/valorsalud/app/.env (VLM_DATA_ROOT) y debe ser escribible por «valorsalud».
+
+[Unit]
+Description=Valor en Salud - Retina (aplicacion Streamlit)
+After=network.target
+
+[Service]
+Type=simple
+User=valorsalud
+Group=valorsalud
+WorkingDirectory=/opt/valorsalud/app
+ExecStart=/opt/valorsalud/venv/bin/python -m streamlit run dashboard/app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
+Restart=on-failure
+RestartSec=10
+# Endurecimiento básico
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

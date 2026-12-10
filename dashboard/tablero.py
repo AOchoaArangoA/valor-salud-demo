@@ -107,7 +107,7 @@ def desplegable_multiple(etiqueta: str, opciones: list, clave: str, ayuda: str =
     """Selección múltiple en un menú desplegable (en vez del cuadro de etiquetas): un botón que abre las casillas."""
     marcadas = [o for o in opciones if st.session_state.get(f"{clave}-{o}", True)]
     st.sidebar.markdown(f"<div style='font-size:.85rem;margin-bottom:-.2rem'>{etiqueta}</div>", unsafe_allow_html=True)
-    with st.sidebar.popover(f"{len(marcadas)} de {len(opciones)} seleccionados", use_container_width=True, help=ayuda or None):
+    with st.sidebar.popover(f"{len(marcadas)} de {len(opciones)} seleccionados", width="stretch", help=ayuda or None):
         for o in opciones:
             st.checkbox(o, value=True, key=f"{clave}-{o}")
     return [o for o in opciones if st.session_state.get(f"{clave}-{o}", True)]
@@ -269,7 +269,7 @@ def espagueti(key: str, titulo: str = "Trayectoria individual del cambio en agud
                 xaxis=dict(tickmode="array", tickvals=list(range(len(L.PUNTOS_ESPAGUETI))),
                            ticktext=[f"{p[0]}<br>n={int(n_x.get(i, 0)):,}" for i, p in enumerate(L.PUNTOS_ESPAGUETI)], range=[-0.15, 3.15]),
                 yaxis=dict(title="Cambio AV (letras)", zeroline=True, zerolinecolor="#C9CFD8"))
-    ev = st.plotly_chart(fig, key=key, on_select="rerun", selection_mode="points", use_container_width=True)
+    ev = st.plotly_chart(fig, key=key, on_select="rerun", selection_mode="points", width="stretch")
     pts = (ev or {}).get("selection", {}).get("points", []) if isinstance(ev, dict) or hasattr(ev, "get") else []
     for p in pts:
         cdv = p.get("customdata")
@@ -320,7 +320,7 @@ def trayectoria_paciente(fila: pd.Series, key: str) -> None:
                                    line=dict(color=color, width=3), marker=dict(size=9), connectgaps=True, cliponaxis=False))
         rg = rango_con_holgura(y, 0.25, piso_cero=False)
         base_layout(fig, nom, 270, **({"yaxis": dict(range=rg)} if rg else {}))
-        col.plotly_chart(fig, use_container_width=True, key=f"{key}-{suf}")
+        col.plotly_chart(fig, width="stretch", key=f"{key}-{suf}")
 
 
 def barras_cohorte(res: pd.DataFrame, cols: dict, titulo: str, fmt=".1f", ejey="", ok=True, alto=320, vertical=False):
@@ -348,7 +348,7 @@ def barras_cohorte(res: pd.DataFrame, cols: dict, titulo: str, fmt=".1f", ejey="
     else:
         base_layout(fig, titulo, alto, barmode="group", showlegend=True, yaxis=dict(title=ejey, **({"range": rg} if rg else {})))
         ejex_categorico(fig, etiquetas, [e.replace(" (n=", "<br>n=").rstrip(")") for e in etiquetas])
-    st.plotly_chart(fig, use_container_width=True, key=f"cohorte-{titulo}")
+    st.plotly_chart(fig, width="stretch", key=f"cohorte-{titulo}")
 
 
 def _dispersion(d: pd.DataFrame, semana: int, costo: str, nombre_costo: str, key: str, alto: int) -> None:
@@ -369,7 +369,7 @@ def _dispersion(d: pd.DataFrame, semana: int, costo: str, nombre_costo: str, key
                   annotation_position="top right", annotation_font=dict(size=11, color="#1F77B4"))
     base_layout(fig, titulo, alto, showlegend=True, xaxis=dict(title=f"{nombre_costo} ($)", gridcolor="#EEF0F3"),
                 yaxis=dict(title=f"Δ AV S{semana} (letras)"))
-    st.plotly_chart(fig, use_container_width=True, key=key)
+    st.plotly_chart(fig, width="stretch", key=key)
     st.caption(f"n = {len(pts):,} paciente-ojo reingreso con Δ AV a S{semana} y {nombre_costo.lower()}. Línea punteada: umbral +5 letras.")
 
 
@@ -402,7 +402,7 @@ def panel_cb(df_: pd.DataFrame, columnas: dict, titulo: str, key: str, eje: str,
         base_layout(fig, titulo, alto, showlegend=True, yaxis=dict(title=eje))
         ejex_categorico(fig, [f"{n} (n={int(df_[c].notna().sum()):,})" for c, n in utiles.items()],
                         [f"{n}<br>n={int(df_[c].notna().sum()):,}" for c, n in utiles.items()])
-        st.plotly_chart(fig, use_container_width=True, key=key)
+        st.plotly_chart(fig, width="stretch", key=key)
     with der:
         t = L.tabla_variacion(df_, utiles)
         est = ["Media", "Mediana", "Q1", "Q3", "Bigote inf.", "Bigote sup.", "Mín.", "Máx."]
@@ -439,7 +439,7 @@ def cajas_cohorte(d: pd.DataFrame, cols: dict, titulo: str, key: str, eje: str, 
                       annotation_font=dict(size=11, color="#1F77B4"))
     base_layout(fig, titulo, alto, boxmode="group", showlegend=True, yaxis=dict(title=eje, zeroline=True, zerolinecolor="#C9CFD8"))
     ejex_categorico(fig, cats, textos)
-    st.plotly_chart(fig, use_container_width=True, key=key)
+    st.plotly_chart(fig, width="stretch", key=key)
     st.caption("Caja: Q1 a Q3 con la mediana en la línea; rombo: media; bigotes: 1,5 × RIQ; puntos: atípicos. n por semana en el eje (S16/S52/S104).")
 
 
@@ -466,7 +466,7 @@ def costo_por_diagnostico(d: pd.DataFrame, minimo=3) -> None:
             base_layout(fig, f"{dx} · costo por paciente-ojo reingreso", 340, violinmode="group", showlegend=True, yaxis=dict(title="Costo (millones de COP)"))
             ejex_categorico(fig, list(cc.values()))
             with col_:
-                st.plotly_chart(fig, use_container_width=True, key=f"costo-dx-{dx}")
+                st.plotly_chart(fig, width="stretch", key=f"costo-dx-{dx}")
 
 
 def _tarjeta_html(color: str, claro: str, titulo: str, subtitulo: str, permite: str) -> str:
@@ -513,7 +513,7 @@ def graficos_exploratorios() -> None:
             fig.add_trace(go.Scatter(x=["Línea base", "6 meses", "12 meses"], y=tray, mode="lines+markers",
                                      line=dict(color=CAT[i_ % len(CAT)], width=2), marker=dict(size=7), hoverinfo="skip"))
         _ejes_muestra(fig)
-        st.plotly_chart(fig, use_container_width=True, key="gexp-fig-esp", config={"displayModeBar": False})
+        st.plotly_chart(fig, width="stretch", key="gexp-fig-esp", config={"displayModeBar": False})
         st.markdown(_interpretacion_html(*azul, ["Cada línea es un paciente.", "La dirección muestra si mejora, empeora o se mantiene estable.",
                                                  "La separación entre líneas refleja diferencias entre pacientes."],
                                          "¿Todos los pacientes evolucionan igual?"), unsafe_allow_html=True)
@@ -525,7 +525,7 @@ def graficos_exploratorios() -> None:
             fig.add_trace(go.Box(y=muestra[g_], name=g_.replace(" (", "<br>("), boxpoints="outliers", fillcolor=col_, hoverinfo="skip",
                                  line=dict(color="#14213D", width=2), marker=dict(color="#14213D", size=6)))
         _ejes_muestra(fig)
-        st.plotly_chart(fig, use_container_width=True, key="gexp-fig-caja", config={"displayModeBar": False})
+        st.plotly_chart(fig, width="stretch", key="gexp-fig-caja", config={"displayModeBar": False})
         st.markdown(_interpretacion_html(*verde, ["Línea central: mediana (valor típico).", "Caja: 50 % central de los pacientes (entre el percentil 25 y el 75).",
                                                   "Bigotes: rango habitual.", "Puntos: valores extremos."],
                                          "¿Cuál es el resultado típico y qué tanta variabilidad hay?"), unsafe_allow_html=True)
@@ -540,7 +540,7 @@ def graficos_exploratorios() -> None:
                                     points=False, meanline_visible=False, hoverinfo="skip", spanmode="hard",
                                     box=dict(visible=True, width=.28, fillcolor="#FFFFFF", line=dict(color="#14213D", width=2))))
         _ejes_muestra(fig)
-        st.plotly_chart(fig, use_container_width=True, key="gexp-fig-violin", config={"displayModeBar": False})
+        st.plotly_chart(fig, width="stretch", key="gexp-fig-violin", config={"displayModeBar": False})
         st.markdown(_interpretacion_html(*morado, ["Partes anchas: muchos pacientes con valores similares.", "Partes estrechas: pocos pacientes.",
                                                    "El violín muestra la forma de la distribución e incluye un gráfico de cajas y bigotes."],
                                          "¿Dónde se concentran los pacientes?"), unsafe_allow_html=True)
@@ -766,14 +766,14 @@ if VISTA == SECCIONES[2]:
         fig.add_vline(x=config.OPORTUNIDAD_INICIO_MAX_DIAS, line_dash="dash", line_color=SEL, annotation_text="límite oportuno")
         base_layout(fig, "Oportunidad: días de diagnóstico a 1ª inyección", 300, xaxis=dict(title="días (recortado −30…180)"),
                     yaxis=dict(title="paciente-ojo reingreso"))
-        st.plotly_chart(fig, use_container_width=True, key="gestion-hist")
+        st.plotly_chart(fig, width="stretch", key="gestion-hist")
     with g2:
         if CUMPL_OK:
             fig = go.Figure(go.Bar(x=["Año 1", "Año 2"], y=[K["cumpl1"][0], K["cumpl2"][0]], marker_color=[CAT[0], CAT[1]],
                                    text=[L.f_pct(K["cumpl1"][0]), L.f_pct(K["cumpl2"][0])], textposition="outside", cliponaxis=False,
                                    customdata=[K["cumpl1"][1], K["cumpl2"][1]], hovertemplate="%{x}: %{y:.1f} %<br>%{customdata:,} aplicaciones<extra></extra>"))
             base_layout(fig, f"{L.N_CUMPL}: Año 1 vs Año 2", 300, yaxis=dict(title=f"% a tiempo (±{TOL_PROG} días)", range=[0, 110]))
-            st.plotly_chart(fig, use_container_width=True, key="gestion-prog")
+            st.plotly_chart(fig, width="stretch", key="gestion-prog")
             st.caption(f"Se cuenta por aplicación y por año de exposición al tratamiento, desde la 1ª inyección (no es el año calendario): año 1 = {K['cumpl1'][1]:,} aplicaciones, "
                        f"año 2 = {K['cumpl2'][1]:,}. El año 2 solo incluye a quienes siguen en tratamiento.".replace(",", "."))
         else:
@@ -812,7 +812,7 @@ if VISTA == SECCIONES[2]:
             base_layout(fig, "Intervalo en semanas entre dosis, real vs. programado, por número de dosis", 320, boxmode="group",
                         showlegend=True, xaxis=dict(title="número de dosis"), yaxis=dict(title="semanas (tope 52)"))
             ejex_categorico(fig, [o for o in orden if o in set(ext["dosis"])])
-            st.plotly_chart(fig, use_container_width=True, key="ext-cons")
+            st.plotly_chart(fig, width="stretch", key="ext-cons")
     if apl_todas is not None:
         real, prog = apl_todas["Semanas_Entre_Dosis"].dropna(), apl_todas["Semanas_Apl_a_Prog"].dropna()
         m1, m2 = st.columns(2)
@@ -917,7 +917,7 @@ if VISTA == SECCIONES[5]:
                                          line=dict(color=CAT[i_]), fillcolor=rgba(CAT[i_], .3)))
                 base_layout(fig, tit_, 320, boxmode="group", showlegend=True, yaxis=dict(title="Cantidad"))
                 ejex_categorico(fig, sorted(df["diagnostico"].dropna().unique()))
-                st.plotly_chart(fig, use_container_width=True, key=k_)
+                st.plotly_chart(fig, width="stretch", key=k_)
     st.caption("El costo no debe interpretarse aislado del resultado: compare siempre contra Δ AV y ECV.")
 
 # ---------------------------------------------------------------- 5. Calidad de vida
@@ -988,7 +988,7 @@ if VISTA == SECCIONES[4]:
                     base_layout(fig, f"Puntaje por dimensión: {L.N_ECV1} vs {L.N_ECV2}", 60 * len(dim) + 60, barmode="group", showlegend=True,
                                 xaxis=dict(title="Puntaje promedio (0–100)", range=[0, 112]),
                                 yaxis=dict(autorange="reversed", tickmode="array", tickvals=list(dim["dimension"]), ticktext=list(dim["dimension"])))
-                    st.plotly_chart(fig, use_container_width=True, key="ecv-dims")
+                    st.plotly_chart(fig, width="stretch", key="ecv-dims")
                 with g2:
                     d2 = dim[dim["clave"] != "Total"]
                     colores = [VERDE if x > 0 else ROJO for x in d2["delta"].fillna(0)]
@@ -1001,7 +1001,7 @@ if VISTA == SECCIONES[4]:
                                 yaxis=dict(autorange="reversed", tickmode="array", tickvals=list(d2["dimension"]),
                                            ticktext=[f"{a} (n={n})" for a, n in zip(d2["dimension"], d2["n_par"])]))
                     fig.add_vline(x=0, line_color="#555", line_width=1)
-                    st.plotly_chart(fig, use_container_width=True, key="ecv-delta")
+                    st.plotly_chart(fig, width="stretch", key="ecv-delta")
                 st.caption("Dimensiones agrupadas en la propuesta: percepción de la visión (general, cercana, lejana, periférica, color), "
                            "funcionamiento (función social, rol, dependencia, conducción) y bienestar (bienestar y sufrimiento, dolor ocular). "
                            "Conducción solo la responde quien conduce: su n es menor.")
@@ -1015,7 +1015,7 @@ if VISTA == SECCIONES[4]:
                     fig.add_vline(x=0, line_color="#555", line_dash="dash")
                     base_layout(fig, "Distribución de la diferencia del puntaje total", 340, showlegend=True,
                                 xaxis=dict(title="Encuesta 2 − encuesta 1 (puntos)"), yaxis=dict(title="Pacientes"))
-                    st.plotly_chart(fig, use_container_width=True, key="ecv-hist")
+                    st.plotly_chart(fig, width="stretch", key="ecv-hist")
                 with h2:
                     if len(ojo) >= 5:
                         umbral = L.UMBRAL_MEJORA_LETRAS
@@ -1034,7 +1034,7 @@ if VISTA == SECCIONES[4]:
                         fig.add_vline(x=0, line_dash="dash", line_color="#555")
                         base_layout(fig, "Resultado visual vs calidad de vida (por paciente)", 340, showlegend=True,
                                     xaxis=dict(title="Diferencia en calidad de vida (puntos)"), yaxis=dict(title="Δ AV S52 del mejor ojo (letras)"))
-                        st.plotly_chart(fig, use_container_width=True, key="ecv-disp")
+                        st.plotly_chart(fig, width="stretch", key="ecv-disp")
                         st.caption(f"Un punto por paciente. La calidad de vida es por paciente; la AV es la del **mejor ojo**: el que ve más "
                                    f"(más letras) a la semana 52. {int((ojo['n_registros'] > 1).sum()):,} de {len(ojo):,} pacientes tienen más de un "
                                    "ojo o reingreso con dato; para ellos se toma el mejor.".replace(",", "."))
@@ -1089,7 +1089,7 @@ if VISTA == SECCIONES[6]:
                                      line=dict(color=COLOR_CAMBIO[clase_ej], width=3), marker=dict(size=9), cliponaxis=False))
         base_layout(fig, "Agudeza visual en letras ETDRS", 340, showlegend=True, yaxis=dict(title="AV (letras)", range=[0, 85]))
         ejex_categorico(fig, puntos_ej)
-        st.plotly_chart(fig, use_container_width=True, key="met-av-abs")
+        st.plotly_chart(fig, width="stretch", key="met-av-abs")
     with e2:
         fig = go.Figure()
         fig.add_hrect(y0=-L.UMBRAL_MEJORA_LETRAS, y1=L.UMBRAL_MEJORA_LETRAS, fillcolor=GRIS, opacity=.15, line_width=0,
@@ -1101,7 +1101,7 @@ if VISTA == SECCIONES[6]:
                       annotation_font=dict(size=11, color="#1F77B4"))
         base_layout(fig, "Cambio frente a la línea base (Δ letras)", 340, showlegend=True, yaxis=dict(title="Δ AV (letras)", zeroline=True, zerolinecolor="#C9CFD8"))
         ejex_categorico(fig, puntos_ej)
-        st.plotly_chart(fig, use_container_width=True, key="met-av-delta")
+        st.plotly_chart(fig, width="stretch", key="met-av-delta")
     st.dataframe(pd.DataFrame([[n] + l + [f"{d:+d}", c] for n, l, _, d, c in ej], columns=["Ojo (ejemplo)"] + puntos_ej + ["Δ AV a S104 (letras)", "Lectura"]),
                  hide_index=True)
 
@@ -1118,7 +1118,7 @@ if VISTA == SECCIONES[6]:
         fig.add_annotation(x="20/320", y=64, text="20/160 → 20/100: +10 letras", showarrow=False, font=dict(size=11, color=SEL))
         base_layout(fig, "Snellen (de mejor a peor visión) → letras", 380, xaxis=dict(title="Snellen (pies)"), yaxis=dict(title="Letras ETDRS", range=[-4, 108]))
         ejex_categorico(fig, list(eq["Snellen (pies)"]))
-        st.plotly_chart(fig, use_container_width=True, key="met-snellen")
+        st.plotly_chart(fig, width="stretch", key="met-snellen")
     with s2:
         st.dataframe(eq, hide_index=True, height=380, column_config={"logMAR": st.column_config.NumberColumn(format="%.1f")})
     st.caption("De 20/10 a 20/4000. CD = cuenta dedos (≈ 20/2000, 2 letras) y MM = movimiento de manos (≈ 20/4000, 0 letras). "
