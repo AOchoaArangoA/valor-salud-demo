@@ -21,3 +21,6 @@ data/gestion/
 
 # Paquetes de instalación armados localmente (instalacion/preparar_paquete.py)
 paquete_ValorSalud_*
+
+# Configuración local: nunca al repositorio (puede tener PIN y rutas)
+.env
