@@ -18,7 +18,7 @@ Antes de empezar, copie la carpeta del paquete al disco del equipo: no la abra d
 ## 1. Instalación en un PC
 
 1. Doble clic en **Instalar en este PC**. No pide permisos de administrador.
-2. Le pregunta **dónde quedará el formulario del prestador cada mes**. Escriba la ruta de la carpeta (o del archivo), o arrástrela a la ventana y presione Enter. Luego confirme el nombre corto del prestador (por ejemplo `imevi`), la versión del formulario (Enter acepta 5.4.0) y su nombre. Si deja la ruta vacía, el archivo se elige en la primera carga.
+2. Le pregunta **dónde quedará el formulario del prestador cada mes**. Escriba la ruta de la carpeta (o del archivo), o arrástrela a la ventana y presione Enter. Luego confirme el nombre corto del prestador (por ejemplo, las siglas de la institución), la versión del formulario (Enter acepta 5.4.0) y su nombre. Si deja la ruta vacía, el archivo se elige en la primera carga.
 3. Espere de 3 a 5 minutos. Verá siete pasos y una verificación automática con un formulario de prueba sintético.
 4. Al final pregunta **«¿Cargar ahora el formulario del prestador?»**. Con la ruta anclada, la carga no pregunta nada más.
 5. El tablero se abre solo en el navegador.
@@ -203,7 +203,7 @@ Windows Sandbox es un Windows limpio y desechable que corre dentro de su PC: al 
 
 - **Configuración** (`app\.env` en la carpeta de instalación): `VLM_UPLOAD_PIN` (PIN para cargar), `VLM_PIN_IDENTIFICACION` (PIN para ver nombres y documentos), `VLM_CARGA_HABILITADA=0` (apaga la carga desde la aplicación). Reinicie el tablero o el servicio después de cambiarla.
 - **Cambiar la ruta anclada**: en una consola en la carpeta de instalación, `venv\Scripts\python.exe app\tools\cargar_formulario.py --fuente <nueva ruta> --solo-anclar --recordar` (cambia la ruta sin cargar nada).
-- **Instalación sin preguntas**: desde una consola abierta como administrador, en la carpeta del paquete: `"Instalar en servidor.bat" -SinPreguntas -Destino D:\ValorSalud -Datos E:\Datos -Formulario \\equipo\Formularios -Prestador imevi`.
+- **Instalación sin preguntas**: desde una consola abierta como administrador, en la carpeta del paquete: `"Instalar en servidor.bat" -SinPreguntas -Destino D:\ValorSalud -Datos E:\Datos -Formulario \\equipo\Formularios -Prestador prestador1`.
 - **Inicio de sesión con cuentas de Windows y HTTPS por IIS**: `servidor\iis-web.config` (instrucciones dentro). En ese caso la aplicación debe escuchar solo en `127.0.0.1`.
 - **Servidor Linux**: ver sección 3.1. Opciones del instalador: `--destino`, `--datos`, `--formulario`, `--prestador`, `--version`, `--puerto`, `--sin-preguntas`. Para HTTPS, `servidor/nginx-valor-salud.conf` (proxy probado con la aplicación).
 
