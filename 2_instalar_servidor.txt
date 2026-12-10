@@ -1,0 +1,56 @@
+﻿==============================================
+  Valor en Salud · Retina - Instalación (Servidor)
+==============================================
+Responda o presione Enter para aceptar el valor entre corchetes.
+
+¿Dónde quedará el formulario del prestador cada mes?
+  Escriba la ruta de la carpeta (o del archivo), o arrástrela a esta ventana y presione Enter.
+  Si es una carpeta de red, el servidor (su cuenta de equipo) debe poder leerla.
+  Enter sin escribir nada: se omite y se elige el archivo en la primera carga.
+
+  Se instala en:  C:\ValorSalud
+  Datos en:       C:\ValorSalud\datos
+
+[1/7] Python
+  Preparando el Python que trae el paquete…
+  Python 3.11 listo.
+
+[2/7] Copiando la aplicación
+  Listo.
+
+[3/7] Instalando las librerías (1-3 minutos)
+  Listo.
+
+[4/7] Carpeta de datos y configuración
+  Listo.
+
+[5/7] Accesos
+  Accesos creados en el escritorio y en el menú Inicio.
+
+[6/7] Formulario anclado y servicio
+Carpeta anclada: C:\formularios (todavía sin formularios: se cargará cuando llegue uno)
+Prestador prueba · versión 5.4.0 · carga carga automática del servidor
+  Servicio «ValorSalud» activo: arranca solo con el servidor y se reinicia si falla.
+  Firewall: puerto 8501 abierto para la red interna.
+  Energía: el equipo ya no se suspende mientras esté conectado a la corriente.
+
+  ATENCIÓN: la red «Network» está marcada como Pública y Windows bloquea el puerto en redes públicas.
+  Los demás equipos no podrán entrar hasta que TI la marque como Privada o de Dominio:
+    Configuración > Red e Internet > (su conexión) > Tipo de perfil de red: Privada
+  Carga automática: cada día a las 5:30 se procesa el formulario más reciente de C:\formularios (si es nuevo).
+
+[7/7] Verificando la instalación con un formulario de prueba (1-2 minutos)
+  Probando con el formulario sintético (1-2 minutos)…
+  TODO EN ORDEN (15 revisiones).
+
+==============================================
+  Instalación terminada
+==============================================
+
+  Comparta esta dirección con los usuarios:
+     http://runnervmadfh8:8501
+     http://172.18.224.1:8501   (si el nombre no funciona)
+     http://10.1.0.5:8501   (si el nombre no funciona)
+
+  Cargar un formulario: «Valor en Salud - Cargar formulario» en el escritorio, o desde la aplicación (Pipeline de datos).
+Press any key to continue . . . 

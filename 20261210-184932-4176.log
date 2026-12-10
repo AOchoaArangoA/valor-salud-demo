@@ -1,0 +1,46 @@
+18:49:32 | INFO    | pipeline.ingest | Validando el libro…
+18:49:32 | INFO    | pipeline.extract | Leyendo libro.xlsm
+18:49:32 | INFO    | pipeline.extract |   hoja pacientes         1420 filas x 25 columnas
+18:49:33 | INFO    | pipeline.extract |   hoja lineabase         2315 filas x 78 columnas
+18:49:37 | INFO    | pipeline.extract |   hoja aplicaciones     14513 filas x 26 columnas
+18:49:43 | INFO    | pipeline.extract |   hoja consultas        19380 filas x 35 columnas
+18:49:47 | INFO    | pipeline.extract |   hoja ayudas           18902 filas x 26 columnas
+18:49:47 | INFO    | pipeline.extract |   hoja maestra_costos      22 filas x  7 columnas
+18:49:48 | INFO    | pipeline.extract |   hoja calidadvida       1450 filas x 36 columnas
+18:49:48 | INFO    | pipeline.ingest | Guardando el insumo…
+18:49:48 | INFO    | pipeline.ingest | Procesando (adherencia, agudeza visual, OCT, costos)… puede tardar un minuto
+18:49:48 | INFO    | pipeline.extract | Leyendo Formulario_sintetico.xlsx
+18:49:48 | INFO    | pipeline.extract |   hoja pacientes         1420 filas x 25 columnas
+18:49:49 | INFO    | pipeline.extract |   hoja lineabase         2315 filas x 78 columnas
+18:49:53 | INFO    | pipeline.extract |   hoja aplicaciones     14513 filas x 26 columnas
+18:49:59 | INFO    | pipeline.extract |   hoja consultas        19380 filas x 35 columnas
+18:50:03 | INFO    | pipeline.extract |   hoja ayudas           18902 filas x 26 columnas
+18:50:03 | INFO    | pipeline.extract |   hoja maestra_costos      22 filas x  7 columnas
+18:50:04 | INFO    | pipeline.extract |   hoja calidadvida       1450 filas x 36 columnas
+18:50:04 | INFO    | pipeline | == BEV: adherencia, evolución AV/OCT, respondedor
+18:50:04 | INFO    | pipeline.transform_bev | Pacientes / línea base
+18:50:04 | INFO    | pipeline.transform_bev | Adherencia y aplicaciones
+18:50:16 | INFO    | pipeline.transform_bev | Evolución de AV
+18:50:24 | INFO    | pipeline.transform_bev | Evolución de OCT y respondedor
+18:50:32 | INFO    | pipeline.transform_bev | Complicaciones (endoftalmitis)
+18:50:33 | INFO    | pipeline | == Costos
+18:50:33 | WARNING | pipeline.extract | Se usa la hoja 'maestra_costos' del libro.
+18:50:33 | INFO    | pipeline | == ECV
+18:50:33 | WARNING | pipeline.transform_ecv | Sin resultado de ECV para este insumo: los indicadores de calidad de vida quedan vacíos.
+18:50:33 | INFO    | pipeline | == Mart del tablero
+18:50:33 | INFO    | pipeline.mart | Mart: 2315 paciente-ojo | 1458 con AV S52 | 875 con AV S104
+18:50:33 | INFO    | pipeline.load | guardado pacientes                2315 filas
+18:50:33 | INFO    | pipeline.load | guardado adherencia               2315 filas
+18:50:33 | INFO    | pipeline.load | guardado oportunidad_apl         14513 filas
+18:50:33 | INFO    | pipeline.load | guardado evolucion                2315 filas
+18:50:34 | INFO    | pipeline.load | guardado complicaciones           1932 filas
+18:50:34 | INFO    | pipeline.load | guardado costos_final             2315 filas
+18:50:34 | INFO    | pipeline.load | guardado costos_tto               2315 filas
+18:50:34 | INFO    | pipeline.load | guardado costos_med_agrupado      2315 filas
+18:50:34 | INFO    | pipeline.load | guardado costos_med_detalle       2315 filas
+18:50:34 | INFO    | pipeline.load | guardado costos_consultas         2315 filas
+18:50:34 | INFO    | pipeline.load | guardado costos_ayudas            2313 filas
+18:50:34 | INFO    | pipeline.load | guardado ecv                         0 filas
+18:50:34 | INFO    | pipeline.load | guardado tablero_pteojo           2315 filas
+18:50:34 | INFO    | pipeline | Pipeline terminado en 46 s
+18:50:34 | INFO    | pipeline.ingest | Listo.

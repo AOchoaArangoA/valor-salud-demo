@@ -1,0 +1,5 @@
+﻿Formulario: C:\formularios\Formulario_sintetico.xlsx
+Prestador: prueba · versión 5.4.0 · carga carga automática del servidor
+Carpeta de datos: C:\ValorSalud\datos
+
+Este mismo archivo ya se cargó (entrega v5.4.0_2026-12-10). No se vuelve a procesar; use --forzar para cargarlo de nuevo.

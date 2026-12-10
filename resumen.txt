@@ -1,0 +1,36 @@
+﻿OK     'Armar paquete.bat' arma el paquete sin Python previo (1 min, 118 MB)
+Python 3.11.9 oficial instalado para el usuario antes de la prueba (codigo 0)
+Equipo de prueba: Microsoft Windows Server 2025 Datacenter 10.0.26100, PowerShell 5.1.26100.33822
+Python en el PATH antes de instalar: True; lanzador py: False
+
+OK     El instalador termina sin errores (2.5 min)
+OK     La verificacion del instalador dice TODO EN ORDEN
+OK     Sin mensajes de error en la salida del instalador
+OK     Python propio instalado desde el paquete en C:\ValorSalud\python311
+OK     El entorno de la aplicacion usa ese Python (home = C:\ValorSalud\python311)
+OK     Configuracion .env creada en UTF-8 sin BOM
+OK     Tarea de servicio 'ValorSalud' con la cuenta SYSTEM
+OK     El servicio arranca al encender el equipo
+OK     Tarea 'ValorSalud - Carga diaria' (5:30) creada
+OK     Regla de firewall 'Valor en Salud' (TCP 8501, perfiles Domain, Private)
+OK     Suspension desactivada con corriente (Current AC Power Setting Index: 0x00000000)
+OK     Acceso 'Valor en Salud - Cargar formulario' en el escritorio
+OK     Archivos de apoyo: Abrir tablero.bat, Cargar formulario.bat, Desinstalar.bat, Verificar instalacion.bat
+OK     El tablero responde en http://localhost:8501
+OK     El tablero responde por la IP del equipo (http://172.18.224.1:8501), como lo veria otro PC
+OK     Carga diaria con la carpeta vacia: termina bien y no procesa nada (codigo 0)
+OK     Llega un formulario: la carga diaria lo procesa como SYSTEM (codigo 0, entregas: 1)
+OK     El mismo formulario no se procesa dos veces
+OK     'Verificar instalacion.bat' dice TODO EN ORDEN
+OK     'Cargar formulario' reconoce que el formulario ya estaba cargado
+OK     El servicio se detiene y vuelve a arrancar
+OK     Capturas del tablero abierto por la IP (tablero.png, pipeline.png)
+OK     Reinstalar encima (actualizacion) termina con TODO EN ORDEN
+OK     La actualizacion conserva la configuracion (.env)
+OK     La actualizacion conserva los datos cargados (1 entrega)
+OK     El tablero vuelve a responder despues de actualizar
+OK     Desinstalar quita las tareas programadas
+OK     Desinstalar quita la regla del firewall
+OK     Despues de desinstalar el tablero ya no responde
+OK     Desinstalar borra la aplicacion
+OK     Desinstalar conserva los datos (C:\ValorSalud\datos)

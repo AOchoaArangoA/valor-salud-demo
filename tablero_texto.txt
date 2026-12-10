@@ -1,0 +1,266 @@
+dashboard
+Tablero
+Seguimiento
+event_available
+Seguimiento de aplicaciones
+monitoring
+Análisis exploratorio de la BEV
+Datos y procesos
+play_circle
+Pipeline de datos
+fact_check
+Completitud de datos
+📅 Período de la información
+10-jun-2020 – 31-ago-2026
+
+Última actualización de datos: 10-dic-2026 18:50
+PRUEBA · v5.4.0 · carga automática del servidor
+
+Corrida de datos
+
+PRUEBA · v5.4.0_2026-12-10 · 2026-12-10 18:50
+Filtros
+
+Diagnóstico
+
+DMREn
+EMD
+
+Medicamento
+
+MED1
+MED2
+MED3
+MED4
+
+Sede
+
+Sede 1
+Sede 2
+Sede 3
+
+EAPB
+
+EAPB A
+EAPB B
+EAPB C
+EAPB D
+EAPB E
+
+Año de inicio del tratamiento
+
+2020
+
+2026
+
+2020
+
+2026
+
+Seguimiento
+
+Todos
+
+Con AV a S52
+
+Con AV a S52 y S104
+
+Rango de AV inicial
+
+AV baja
+AV media
+AV alta
+
+Gráfico de trayectorias (espagueti)
+
+Cuantiles de
+
+AV inicial
+Grupo (cuantil)
+
+5 de 5 seleccionados
+
+expand_more
+
+AV inicial: Q1 = 30,0 · Q3 = 65,0 · bigotes [5,0; 85,0]. Atípico inferior: 0 · Bigote abajo: 434 · Caja: 956 · Bigote arriba: 450 · Atípico superior: 0
+
+Paciente-ojo reingreso a dibujar
+
+1572
+
+1
+
+1572
+
+Cuáles mostrar
+
+Aleatoria (reproducible)
+
+Colorear por
+
+Sin color
+
+Paciente-ojo reingreso en el filtro
+
+1.840
+
+Paciente-ojo: 1.607 · Pacientes con maculopatía: 1.166
+
+Prestador: PRUEBA · insumo: Formulario_sintetico.xlsx · corrida 2026-12-10T18:50:34
+
+Costos unitarios: hoja maestra_costos del libro
+
+Valor en Salud · Retina
+keyboard_arrow_right
+
+⚠️ Calidad de datos del insumo
+
+1 · Visión ejecutiva
+
+2 · Cohortes
+
+3 · Gestión de la atención
+
+4 · Paciente-ojo
+
+5 · Calidad de vida
+
+6 · Valor
+
+7 · Metodología
+
+1. Visión ejecutiva
+
+¿Estamos generando valor?
+
+DMREn · paciente-ojo reingreso · n=1,276EMD · paciente-ojo reingreso · n=564
+
+Resultados clínicos
+
+AV inicial | Δ AV S52 | Δ AV S104 (letras)
+
+50 | +5,5 | +3,6
+
+% respondedores S16
+
+85,2 %
+
+Retina seca S52 / S104
+
+91,5 % / 91,6 %
+
+OCT inicial | Δ OCT S52 | Δ OCT S104 (µm)
+
+492 | -211 | -213
+
+Utilización, paciente y costo
+
+Inyecciones (A1 / A2)
+
+5,0 / 2,4
+
+ECV (1 / 2)
+
+— / —
+
+Costo prom. (A1 / A2)
+
+11,0 / 7,1 M
+
+Año 1 / año 2 (inyecciones, costos) usan solo paciente-ojo reingreso con 2 años de seguimiento posible. Δ AV, respondedor y Retina seca usan a quienes tienen dato en cada semana.
+
++0.0
++5.9
++5.5
++3.6
+LBn=1,572
+S16n=1,286
+S52n=1,176
+S104n=706
+−20
+−10
+0
+10
+20
+30
+paciente-ojo reingreso (1572)
+Promedio (todos: 1,572)
+Umbral +5 letras
+Trayectoria individual del cambio en agudezavisual
+Cambio AV (letras)
+
+Mostrando 1,572 de 1,572 paciente-ojo reingreso (todos los paciente-ojo reingreso disponibles). El promedio usa a todos. Ajuste la cantidad en la barra lateral. Clic en un punto para seleccionar un paciente-ojo reingreso.
+
+LECTURA EJECUTIVA
+
+• Resultado funcional longitudinal: Δ AV +5,9 (S16), +5,5 (S52) y +3,6 letras (S104).
+
+• Respuesta clínica: 85,2 % de respondedores a S16.
+
+• Resultado anatómico: retina seca 91,5 % (S52) y 91,6 % (S104).
+
+• Espesor retiniano: OCT inicial 490 µm; cambio -180 (S16) y -211 µm (S52).
+
+• Utilización de inyecciones: 5,0 en el año 1 y 2,4 en el año 2.
+
+• Costo por paciente-ojo reingreso: $ 11.044.898 el año 1 y $ 7.141.464 el año 2.
+
+• Profundizar en cohortes (pestaña 2) cuando exista variabilidad entre paciente-ojo reingreso.
+
+keyboard_arrow_right
+
+Tabla de resultados
+
+Agudeza visual por rango de AV inicial
+
+AV baja: ≤ Q1 (30 letras) · AV media: entre Q1 y Q3 · AV alta: ≥ Q3 (65 letras). Los cuartiles son los del prestador (toda la corrida); los atípicos quedan en AV baja o AV alta. Cada fila compara el valor general (media) con la mediana y muestra el cambio frente al valor base (AV inicial). Use el filtro «Rango de AV inicial» de la barra lateral para filtrar todo el tablero.
+
+Dispersión de las variables numéricas
+
+Cada caja muestra la mediana, el rango intercuartílico (Q1–Q3), los bigotes (1,5 × RIQ) y los atípicos; el rombo es la media. Responde a los mismos filtros que el resto del tablero.
+
+Revisión por
+
+Agudeza visual
+
+OCT
+
+Utilización y proceso
+
+Calidad de vida
+
+Costos
+
+AV inicialn=1,840
+20
+40
+60
+80
+AV inicial (n=1,840)
+AV inicial (letras ETDRS)
+AV (letras)
+
+Tabla de variación
+
+Bigotes: último dato dentro de 1,5 × RIQ. Atípicos: fuera de los bigotes.
+
+Δ AV S16n=1,286
+Δ AV S52n=1,176
+Δ AV S104n=706
+−20
+−10
+0
+10
+20
+30
+Δ AV S16 (n=1,286)
+Δ AV S52 (n=1,176)
+Δ AV S104 (n=706)
+Δ AV vs. AV inicial (letras)
+Δ AV (letras)
+
+Tabla de variación
+
+Bigotes: último dato dentro de 1,5 × RIQ. Atípicos: fuera de los bigotes.
+
+Proyecto Valor en Salud

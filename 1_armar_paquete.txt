@@ -1,0 +1,28 @@
+﻿Python visible: C:\Users\runneradmin\AppData\Local\Microsoft\WindowsApps\python.exe / py: 
+Armar el paquete de instalación de Valor en Salud · Retina
+  Proyecto: D:\a\valor-salud-demo\valor-salud-demo
+  Paquete:  D:\a\valor-salud-demo\valor-salud-demo\paquete_ValorSalud_20261210
+
+[1/2] Python para armar el paquete
+  Descargando Python 3.11.9 (unos 17 MB)…
+  Python 3.11 listo.
+
+[2/2] Descargando y armando (5-10 minutos según la conexión)
+System.Management.Automation.RemoteException
+[notice] A new release of pip is available: 24.0 -> 26.3.1
+[notice] To update, run: C:\Users\runneradmin\AppData\Local\ValorSalud-herramientas\python311\python.exe -m pip install --upgrade pip
+Armando el paquete en D:\a\valor-salud-demo\valor-salud-demo\paquete_ValorSalud_20261210
+1/5 Copiando la aplicaci�n (sin datos de prestadores)�
+2/5 Copiando el formulario de prueba (sint�tico)�
+3/5 Descargando las librer�as para Windows � Python 3.11�
+  43 librer�as descargadas
+4/5 Descargando Python 3.11.9 (comprimido)�
+  descargando https://www.nuget.org/api/v2/package/python/3.11.9
+5/5 Lanzador, gu�a y huellas de los archivos�
+
+Paquete listo: D:\a\valor-salud-demo\valor-salud-demo\paquete_ValorSalud_20261210
+Comprimido:    D:\a\valor-salud-demo\valor-salud-demo\paquete_ValorSalud_20261210.zip (120 MB)
+
+Listo. Abra la carpeta y haga doble clic en «Instalar en este PC» o «Instalar en servidor»:
+  D:\a\valor-salud-demo\valor-salud-demo\paquete_ValorSalud_20261210
+Press any key to continue . . . 
