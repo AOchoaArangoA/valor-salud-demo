@@ -71,8 +71,10 @@ def descargar_librerias(destino: Path, python_corto: str) -> None:
 
 
 def descargar_python(destino: Path, version: str) -> None:
-    nombre = f"python-{version}-amd64.exe"
-    url = f"https://www.python.org/ftp/python/{version}/{nombre}"
+    # Python oficial en formato comprimido (paquete NuGet de python.org): el instalador lo extrae en la carpeta
+    # de la aplicación sin registrarlo en Windows, así no choca con otro Python que ya tenga el equipo.
+    nombre = f"python.{version}.nupkg"
+    url = f"https://www.nuget.org/api/v2/package/python/{version}"
     (destino / "python").mkdir()
     print(f"  descargando {url}")
     with urllib.request.urlopen(url, timeout=300) as r, open(destino / "python" / nombre, "wb") as f:
@@ -140,7 +142,7 @@ def main(argv=None) -> int:
     if args.sin_python:
         print("4/5 Sin instalador de Python (--sin-python)")
     else:
-        print(f"4/5 Descargando el instalador de Python {args.python}…")
+        print(f"4/5 Descargando Python {args.python} (comprimido)…")
         descargar_python(destino, args.python)
     print("5/5 Lanzador, guía y huellas de los archivos…")
     escribir_lanzador(destino)

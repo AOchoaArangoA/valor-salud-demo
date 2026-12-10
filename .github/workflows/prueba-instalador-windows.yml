@@ -41,6 +41,15 @@ jobs:
           "OK     'Armar paquete.bat' arma el paquete sin Python previo ($min min, $mb MB)" | Out-File "$res\resumen.txt" -Encoding utf8
           "PAQUETE=$($paq.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      - name: Simular que el equipo ya tiene Python 3.11.9 instalado (el caso que fallaba)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = "$env:TEMP\python-3.11.9-amd64.exe"
+          Invoke-WebRequest https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe -OutFile $exe -UseBasicParsing
+          $p = Start-Process $exe -ArgumentList "/quiet InstallAllUsers=0 PrependPath=0 Include_launcher=0" -Wait -PassThru
+          "Python 3.11.9 oficial instalado para el usuario antes de la prueba (codigo $($p.ExitCode))" | Out-File "$env:GITHUB_WORKSPACE\resultados\resumen.txt" -Append -Encoding utf8
+
       - name: Herramienta de capturas (Chrome del equipo)
         shell: powershell
         run: |
