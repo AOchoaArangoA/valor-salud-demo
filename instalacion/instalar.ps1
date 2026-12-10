@@ -189,6 +189,7 @@ $verificarPuerto = "`"%~dp0venv\Scripts\python.exe`" -c `"import socket,sys; s=s
 Escribir-Utf8 (Join-Path $Destino "Abrir tablero.bat") ((@(
     "@echo off",
     "title Valor en Salud",
+    "set PYTHONUTF8=1",
     "cd /d `"%~dp0app`"",
     "$verificarPuerto",
     "if %errorlevel%==0 (start `"`" ${protocolo}://localhost:$Puerto & exit /b)",
@@ -209,6 +210,7 @@ Escribir-Utf8 (Join-Path $Destino "Abrir tablero.bat") ((@(
 Escribir-Utf8 (Join-Path $Destino "Cargar formulario.bat") ((@(
     "@echo off",
     "title Valor en Salud - Cargar formulario",
+    "set PYTHONUTF8=1",
     "`"%~dp0venv\Scripts\python.exe`" `"%~dp0app\tools\cargar_formulario.py`" --abrir %*",
     "echo.",
     "pause"
@@ -217,6 +219,7 @@ Escribir-Utf8 (Join-Path $Destino "Verificar instalacion.bat") ((@(
     "@echo off",
     "chcp 65001 >nul",
     "title Valor en Salud - Verificar instalación",
+    "set PYTHONUTF8=1",
     "`"%~dp0venv\Scripts\python.exe`" `"%~dp0app\instalacion\verificar_instalacion.py`" --prueba `"%~dp0app\instalacion\prueba`" --sin-puerto",
     "echo.",
     "pause"

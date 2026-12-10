@@ -228,4 +228,10 @@ def abrir_tablero(puerto: int | None = None) -> None:
 
 
 if __name__ == "__main__":
+    # En Windows, una salida redirigida usa cp1252 y un símbolo como «≈» detendría el programa: UTF-8 siempre.
+    for _s in (sys.stdout, sys.stderr):
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     sys.exit(main())
