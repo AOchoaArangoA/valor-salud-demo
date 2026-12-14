@@ -105,7 +105,8 @@ if [ -z "$PY" ] && command -v apt-get >/dev/null; then
   # Ubuntu 24.04 trae Python 3.12: solo falta el módulo venv
   if command -v python3.12 >/dev/null || apt-cache show python3.12-venv >/dev/null 2>&1; then
     echo "  Instalando python3.12-venv con apt…"
-    $SUDO apt-get install -y -qq python3.12 python3.12-venv >/dev/null && PY="$(command -v python3.12 || true)"
+    $SUDO apt-get update -qq >/dev/null 2>&1 || true   # en un servidor recién instalado la lista de paquetes suele estar vacía
+    $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3.12 python3.12-venv >/dev/null && PY="$(command -v python3.12 || true)"
   fi
 fi
 if [ -z "$PY" ]; then
