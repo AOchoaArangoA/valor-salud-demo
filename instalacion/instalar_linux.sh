@@ -43,7 +43,14 @@ SUDO=""
 if [ "$(id -u)" != 0 ]; then
   if [ "$MODO" = "servidor" ]; then
     echo "La instalación en servidor necesita permisos de administrador: se pide la clave de sudo."
-    exec sudo bash "$0" "${ARGS_ORIGINALES[@]}"
+    SCRIPT="${BASH_SOURCE[0]:-}"
+    if [ -z "$SCRIPT" ] || [ ! -f "$SCRIPT" ]; then
+      # llegó por «curl … | bash»: no hay archivo que relanzar con sudo, se descarga a uno temporal
+      SCRIPT="$(mktemp)"
+      curl -fsSL "https://raw.githubusercontent.com/AOchoaArangoA/valor-salud-demo/$RAMA/instalacion/instalar_linux.sh" -o "$SCRIPT" \
+        || { echo "No se pudo descargar el instalador."; exit 1; }
+    fi
+    exec sudo bash "$SCRIPT" "${ARGS_ORIGINALES[@]}"
   fi
   command -v sudo >/dev/null && SUDO="sudo"
 fi
@@ -225,7 +232,7 @@ After=network.target
 User=valorsalud
 WorkingDirectory=$APP
 ExecStart=$VENV/bin/python -m streamlit run dashboard/app.py --server.address 0.0.0.0 --server.port $PUERTO --server.headless true
-Restart=on-failure
+Restart=always
 RestartSec=10
 NoNewPrivileges=true
 PrivateTmp=true

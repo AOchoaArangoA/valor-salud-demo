@@ -3,7 +3,7 @@ const { chromium } = require('playwright-core');
 const fs = require('fs');
 (async () => {
   const [url, salida] = process.argv.slice(2);
-  const b = await chromium.launch({ executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: true });
+  const b = await chromium.launch({ executablePath: process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: true });
   const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   await p.goto(url, { timeout: 120000 });
   await p.waitForTimeout(25000);
