@@ -1,0 +1,3 @@
+﻿Se desinstalará Valor en Salud de C:\ValorSalud.
+La carpeta de datos (C:\ValorSalud\datos) se conserva.
+Valor en Salud quedó desinstalado. Puede borrar la carpeta C:\ValorSalud.
