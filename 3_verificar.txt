@@ -1,0 +1,70 @@
+Verificación de la instalación · Valor en Salud · Retina
+
+[OK   ] Python 3.12.3 (/opt/valorsalud/venv/bin/python); se requiere 3.11 o 3.12
+[OK   ] numpy 2.4.6
+[OK   ] pandas 2.3.3
+[OK   ] openpyxl 3.1.5
+[OK   ] pyarrow 23.0.1
+[OK   ] python-dotenv 1.2.3
+[OK   ] streamlit 1.54.0
+[OK   ] plotly 6.5.2
+[OK   ] cryptography 50.0.2
+[OK   ] Carpeta de datos con escritura: /var/lib/valorsalud
+        procesando Formulario_sintetico.xlsx en una carpeta temporal (≈1 minuto)…
+00:09:15 | INFO    | pipeline.ingest | Validando el libro…
+00:09:15 | INFO    | pipeline.extract | Leyendo libro.xlsm
+00:09:15 | INFO    | pipeline.extract |   hoja pacientes         1420 filas x 25 columnas
+00:09:16 | INFO    | pipeline.extract |   hoja lineabase         2315 filas x 78 columnas
+00:09:20 | INFO    | pipeline.extract |   hoja aplicaciones     14513 filas x 26 columnas
+00:09:25 | INFO    | pipeline.extract |   hoja consultas        19380 filas x 35 columnas
+00:09:29 | INFO    | pipeline.extract |   hoja ayudas           18902 filas x 26 columnas
+00:09:29 | INFO    | pipeline.extract |   hoja maestra_costos      22 filas x  7 columnas
+00:09:29 | INFO    | pipeline.extract |   hoja calidadvida       1450 filas x 36 columnas
+00:09:29 | INFO    | pipeline.ingest | Guardando el insumo…
+00:09:29 | INFO    | pipeline.ingest | Procesando (adherencia, agudeza visual, OCT, costos)… puede tardar un minuto
+00:09:29 | INFO    | pipeline.extract | Leyendo Formulario_sintetico.xlsx
+00:09:30 | INFO    | pipeline.extract |   hoja pacientes         1420 filas x 25 columnas
+00:09:31 | INFO    | pipeline.extract |   hoja lineabase         2315 filas x 78 columnas
+00:09:34 | INFO    | pipeline.extract |   hoja aplicaciones     14513 filas x 26 columnas
+00:09:40 | INFO    | pipeline.extract |   hoja consultas        19380 filas x 35 columnas
+00:09:44 | INFO    | pipeline.extract |   hoja ayudas           18902 filas x 26 columnas
+00:09:44 | INFO    | pipeline.extract |   hoja maestra_costos      22 filas x  7 columnas
+00:09:44 | INFO    | pipeline.extract |   hoja calidadvida       1450 filas x 36 columnas
+00:09:45 | INFO    | pipeline | == BEV: adherencia, evolución AV/OCT, respondedor
+00:09:45 | INFO    | pipeline.transform_bev | Pacientes / línea base
+00:09:45 | INFO    | pipeline.transform_bev | Adherencia y aplicaciones
+00:09:58 | INFO    | pipeline.transform_bev | Evolución de AV
+00:10:06 | INFO    | pipeline.transform_bev | Evolución de OCT y respondedor
+00:10:14 | INFO    | pipeline.transform_bev | Complicaciones (endoftalmitis)
+00:10:15 | INFO    | pipeline | == Costos
+00:10:15 | WARNING | pipeline.extract | Se usa la hoja 'maestra_costos' del libro.
+00:10:16 | INFO    | pipeline | == ECV
+00:10:16 | INFO    | pipeline.transform_ecv | ECV: 919 pacientes (531 con ambas encuestas)
+00:10:16 | INFO    | pipeline | == Mart del tablero
+00:10:16 | INFO    | pipeline.mart | Mart: 2315 paciente-ojo | 1458 con AV S52 | 875 con AV S104
+00:10:16 | INFO    | pipeline.load | guardado pacientes                2315 filas
+00:10:16 | INFO    | pipeline.load | guardado adherencia               2315 filas
+00:10:16 | INFO    | pipeline.load | guardado oportunidad_apl         14513 filas
+00:10:16 | INFO    | pipeline.load | guardado evolucion                2315 filas
+00:10:16 | INFO    | pipeline.load | guardado complicaciones           1932 filas
+00:10:16 | INFO    | pipeline.load | guardado costos_final             2315 filas
+00:10:16 | INFO    | pipeline.load | guardado costos_tto               2315 filas
+00:10:16 | INFO    | pipeline.load | guardado costos_med_agrupado      2315 filas
+00:10:16 | INFO    | pipeline.load | guardado costos_med_detalle       2315 filas
+00:10:16 | INFO    | pipeline.load | guardado costos_consultas         2315 filas
+00:10:16 | INFO    | pipeline.load | guardado costos_ayudas            2313 filas
+00:10:16 | INFO    | pipeline.load | guardado ecv                       919 filas
+00:10:16 | INFO    | pipeline.load | guardado tablero_pteojo           2315 filas
+00:10:16 | INFO    | pipeline | Pipeline terminado en 47 s
+00:10:16 | INFO    | pipeline.ingest | Listo.
+[OK   ] El pipeline procesó el formulario de prueba
+2026-12-15 00:10:17.000 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+[OK   ] La página app.py abre sin errores
+2026-12-15 00:10:17.669 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+[OK   ] La página paginas/aplicaciones.py abre sin errores
+2026-12-15 00:10:18.046 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+[OK   ] La página paginas/adherencia.py abre sin errores
+2026-12-15 00:10:18.342 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+[OK   ] La página paginas/completitud.py abre sin errores
+
+TODO EN ORDEN (15 revisiones).

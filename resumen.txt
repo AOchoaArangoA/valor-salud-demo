@@ -1,0 +1,34 @@
+Equipo de prueba: Ubuntu 24.04.5 LTS, systemd 255, usuario runner
+Python del sistema: Python 3.12.3
+
+OK     El comando de una línea instala como servidor sin errores (~1 min, código 0)
+OK     La verificación del instalador dice TODO EN ORDEN
+OK     Sin mensajes de error en la salida del instalador
+OK     Usuario de servicio 'valorsalud' creado
+OK     La carpeta de datos /var/lib/valorsalud pertenece a valorsalud
+OK     Servicio 'valor-salud' habilitado al arrancar el equipo
+OK     Servicio 'valor-salud' activo
+OK     El servicio corre con el usuario valorsalud (sin privilegios)
+OK     Carga diaria (valor-salud-carga.timer, 5:30) habilitada
+       próxima carga: Tue 2026-12-15 05:30:00 UTC
+OK     Archivos de apoyo: cargar-formulario.sh, verificar.sh, desinstalar.sh
+OK     El tablero responde en http://localhost:8501
+OK     El tablero responde por la IP del equipo (http://10.1.0.183:8501), como lo vería otro PC
+OK     Carga diaria con la carpeta vacía: termina bien y no procesa nada
+OK     Llega un formulario: la carga diaria lo procesa como valorsalud (entregas: 1)
+OK     El mismo formulario no se procesa dos veces
+OK     verificar.sh dice TODO EN ORDEN
+OK     cargar-formulario.sh reconoce que el formulario ya estaba cargado
+OK     El servicio se reinicia y vuelve a responder
+OK     Si el proceso se cae, systemd lo levanta solo (Restart=always)
+OK     Reinstalar encima (actualización) termina sin errores
+OK     La actualización dice TODO EN ORDEN
+OK     La actualización conserva la configuración (.env)
+OK     La actualización conserva los datos cargados (1 entrega)
+OK     El tablero vuelve a responder después de actualizar
+OK     Capturas del tablero abierto por la IP (tablero.png, pipeline.png)
+OK     desinstalar.sh termina sin errores
+OK     Desinstalar quita el servicio y la carga diaria
+OK     Después de desinstalar el tablero ya no responde
+OK     Desinstalar borra la aplicación
+OK     Desinstalar conserva los datos (/var/lib/valorsalud)

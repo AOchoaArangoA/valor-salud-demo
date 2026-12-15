@@ -1,0 +1,5 @@
+Formulario: /srv/formularios/Formulario_sintetico.xlsx
+Prestador: prueba · versión 5.4.0 · carga servidor
+Carpeta de datos: /var/lib/valorsalud
+
+Este mismo archivo ya se cargó (entrega v5.4.0_2026-12-15). No se vuelve a procesar; use --forzar para cargarlo de nuevo.

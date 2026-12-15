@@ -1,0 +1,39 @@
+La instalación en servidor necesita permisos de administrador: se pide la clave de sudo.
+[32m==============================================[0m
+[32m  Valor en Salud · Retina - Instalación (servidor)[0m
+[32m==============================================[0m
+Responda o presione Enter para aceptar el valor entre corchetes.
+
+  Se instala en:  /opt/valorsalud
+  Datos en:       /var/lib/valorsalud
+
+[36m[1/6] Python 3.11 o 3.12[0m
+  Python 3.12.3 listo.
+
+[36m[2/6] Copiando la aplicación[0m
+  Descargando la aplicación (prueba-linux)…
+  Listo.
+
+[36m[3/6] Instalando las librerías (1-3 minutos)[0m
+  Listo.
+
+[36m[4/6] Configuración y formulario anclado[0m
+Carpeta anclada: /srv/formularios (todavía sin formularios: se cargará cuando llegue uno)
+Prestador prueba · versión 5.4.0 · carga servidor
+
+[36m[5/6] Servicio, carga diaria y firewall[0m
+Created symlink /etc/systemd/system/timers.target.wants/valor-salud-carga.timer → /etc/systemd/system/valor-salud-carga.timer.
+  Servicio «valor-salud» activo: arranca con el servidor y se reinicia si falla.
+  Carga diaria a las 5:30 desde /srv/formularios (solo si hay un formulario nuevo).
+
+[36m[6/6] Verificando con un formulario de prueba (1-2 minutos)[0m
+  Probando con el formulario sintético (1-2 minutos)…
+  TODO EN ORDEN (15 revisiones).
+
+[32m==============================================[0m
+[32m  Instalación terminada[0m
+[32m==============================================[0m
+  Tablero:            http://10.1.0.183:8501
+  Cargar formulario:  /opt/valorsalud/cargar-formulario.sh
+  Verificar:          /opt/valorsalud/verificar.sh
+  Desinstalar:        /opt/valorsalud/desinstalar.sh
