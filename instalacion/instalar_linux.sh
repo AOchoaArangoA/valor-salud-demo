@@ -123,6 +123,10 @@ echo "  Python $("$PY" -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])'
 
 # ---------------------------------------------------------------- 2. Aplicación
 paso 2 "Copiando la aplicación"
+# En una actualización el tablero puede estar corriendo: se detiene antes de reemplazar la aplicación
+# (si no, el proceso viejo queda vivo sobre una carpeta borrada y la página se queda en blanco).
+if [ "$MODO" = "servidor" ] && [ -d /run/systemd/system ]; then systemctl stop valor-salud.service 2>/dev/null || true; fi
+pkill -f "$DESTINO/venv/bin/python -m streamlit" 2>/dev/null || true
 FUENTE=""
 DIR_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
 if [ -n "$DIR_SCRIPT" ] && [ -f "$DIR_SCRIPT/../requirements.txt" ] && [ -d "$DIR_SCRIPT/../dashboard" ]; then
@@ -264,7 +268,8 @@ WantedBy=timers.target
 EOT
   if [ -d /run/systemd/system ]; then
     systemctl daemon-reload
-    systemctl enable --now valor-salud.service >/dev/null
+    systemctl enable valor-salud.service >/dev/null 2>&1
+    systemctl restart valor-salud.service   # restart, no «--now»: en una actualización debe tomar la aplicación nueva
     [ "$ANCLADO" = 1 ] && systemctl enable --now valor-salud-carga.timer >/dev/null
     echo "  Servicio «valor-salud» activo: arranca con el servidor y se reinicia si falla."
     [ "$ANCLADO" = 1 ] && echo "  Carga diaria a las 5:30 desde $FORMULARIO (solo si hay un formulario nuevo)."
