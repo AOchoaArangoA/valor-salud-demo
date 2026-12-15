@@ -31,6 +31,10 @@ Anotar ((($s -join "`n") -match "terminada") -and (($s -join "`n") -match "TODO 
 Anotar ((Get-FileHash "$destino\app\.env").Hash -eq $hashEnv) "La actualizacion conserva la configuracion (.env)"
 Anotar ((Entregas) -eq $entregas -and $entregas -ge 1) "La actualizacion conserva los datos cargados ($entregas entrega)"
 Anotar (Esperar-Http "http://localhost:8501/_stcore/health" 180) "El tablero vuelve a responder despues de actualizar"
+$cap = Join-Path $Resultados "despues_de_actualizar"
+New-Item -ItemType Directory -Force -Path $cap | Out-Null
+& node C:\pw\captura.js "http://localhost:8501" $cap 2>&1 | Out-Null
+Anotar ($LASTEXITCODE -eq 0) "Despues de actualizar, la pagina muestra el tablero (no solo responde)"
 
 # ------------------------------------------------------------------ 8. Desinstalar
 $d = @(& powershell -NoProfile -ExecutionPolicy Bypass -File "$destino\app\instalacion\desinstalar.ps1" -Destino $destino -SinPreguntas 2>&1 | ForEach-Object { "$_" })

@@ -43,7 +43,14 @@ SUDO=""
 if [ "$(id -u)" != 0 ]; then
   if [ "$MODO" = "servidor" ]; then
     echo "La instalación en servidor necesita permisos de administrador: se pide la clave de sudo."
-    exec sudo bash "$0" "${ARGS_ORIGINALES[@]}"
+    SCRIPT="${BASH_SOURCE[0]:-}"
+    if [ -z "$SCRIPT" ] || [ ! -f "$SCRIPT" ]; then
+      # llegó por «curl … | bash»: no hay archivo que relanzar con sudo, se descarga a uno temporal
+      SCRIPT="$(mktemp)"
+      curl -fsSL "https://raw.githubusercontent.com/AOchoaArangoA/valor-salud-demo/$RAMA/instalacion/instalar_linux.sh" -o "$SCRIPT" \
+        || { echo "No se pudo descargar el instalador."; exit 1; }
+    fi
+    exec sudo bash "$SCRIPT" "${ARGS_ORIGINALES[@]}"
   fi
   command -v sudo >/dev/null && SUDO="sudo"
 fi
@@ -98,7 +105,8 @@ if [ -z "$PY" ] && command -v apt-get >/dev/null; then
   # Ubuntu 24.04 trae Python 3.12: solo falta el módulo venv
   if command -v python3.12 >/dev/null || apt-cache show python3.12-venv >/dev/null 2>&1; then
     echo "  Instalando python3.12-venv con apt…"
-    $SUDO apt-get install -y -qq python3.12 python3.12-venv >/dev/null && PY="$(command -v python3.12 || true)"
+    $SUDO apt-get update -qq >/dev/null 2>&1 || true   # en un servidor recién instalado la lista de paquetes suele estar vacía
+    $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3.12 python3.12-venv >/dev/null && PY="$(command -v python3.12 || true)"
   fi
 fi
 if [ -z "$PY" ]; then
@@ -115,6 +123,10 @@ echo "  Python $("$PY" -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])'
 
 # ---------------------------------------------------------------- 2. Aplicación
 paso 2 "Copiando la aplicación"
+# En una actualización el tablero puede estar corriendo: se detiene antes de reemplazar la aplicación
+# (si no, el proceso viejo queda vivo sobre una carpeta borrada y la página se queda en blanco).
+if [ "$MODO" = "servidor" ] && [ -d /run/systemd/system ]; then systemctl stop valor-salud.service 2>/dev/null || true; fi
+pkill -f "$DESTINO/venv/bin/python -m streamlit" 2>/dev/null || true
 FUENTE=""
 DIR_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
 if [ -n "$DIR_SCRIPT" ] && [ -f "$DIR_SCRIPT/../requirements.txt" ] && [ -d "$DIR_SCRIPT/../dashboard" ]; then
@@ -225,7 +237,7 @@ After=network.target
 User=valorsalud
 WorkingDirectory=$APP
 ExecStart=$VENV/bin/python -m streamlit run dashboard/app.py --server.address 0.0.0.0 --server.port $PUERTO --server.headless true
-Restart=on-failure
+Restart=always
 RestartSec=10
 NoNewPrivileges=true
 PrivateTmp=true
@@ -256,7 +268,8 @@ WantedBy=timers.target
 EOT
   if [ -d /run/systemd/system ]; then
     systemctl daemon-reload
-    systemctl enable --now valor-salud.service >/dev/null
+    systemctl enable valor-salud.service >/dev/null 2>&1
+    systemctl restart valor-salud.service   # restart, no «--now»: en una actualización debe tomar la aplicación nueva
     [ "$ANCLADO" = 1 ] && systemctl enable --now valor-salud-carga.timer >/dev/null
     echo "  Servicio «valor-salud» activo: arranca con el servidor y se reinicia si falla."
     [ "$ANCLADO" = 1 ] && echo "  Carga diaria a las 5:30 desde $FORMULARIO (solo si hay un formulario nuevo)."

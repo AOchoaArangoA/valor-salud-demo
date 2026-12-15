@@ -1,0 +1,48 @@
+name: prueba-instalador-linux
+# Prueba el instalador Linux en modo servidor en un Ubuntu real con systemd, con el comando de una línea
+# que recibe el prestador. El informe queda en la rama resultados-prueba-linux.
+on:
+  push:
+    branches: [prueba-linux]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  servidor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar como servidor y revisar
+        run: bash .github/pruebas-linux/probar_servidor.sh "$GITHUB_REF_NAME" "$GITHUB_WORKSPACE/resultados"
+
+      - name: Capturas del tablero desde la IP del equipo
+        if: always()
+        run: |
+          mkdir -p /tmp/pw && cp .github/pruebas-windows/captura.js /tmp/pw/
+          npm install --prefix /tmp/pw --no-audit --no-fund playwright-core@1.49.1 >/dev/null
+          IP=$(cat resultados/ip.txt 2>/dev/null || echo localhost)
+          if CHROME=$(command -v google-chrome) node /tmp/pw/captura.js "http://$IP:8501" resultados; then
+            echo "OK     Capturas del tablero abierto por la IP (tablero.png, pipeline.png)" >> resultados/resumen.txt
+          else
+            echo "FALLA  No se pudieron tomar las capturas del tablero" >> resultados/resumen.txt
+          fi
+
+      - name: Desinstalar
+        if: always()
+        run: bash .github/pruebas-linux/desinstalar.sh "$GITHUB_WORKSPACE/resultados"
+
+      - name: Publicar el informe en la rama resultados-prueba-linux
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp -r resultados /tmp/informe && cd /tmp/informe
+          echo "commit probado: ${GITHUB_SHA}" > commit.txt
+          git init -q && git checkout -q -b resultados-prueba-linux
+          git config user.name "prueba-linux" && git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -qm "Informe de la prueba del instalador Linux (${GITHUB_SHA::7})"
+          git push -fq "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" resultados-prueba-linux
