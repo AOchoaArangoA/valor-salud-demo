@@ -159,6 +159,7 @@ def _registrar_entrega(*, prestador: str, version: str, usuario: str, libro: byt
                          ecv_path=ruta_ecv, prestador=prestador,
                          extra_meta={"version": version, "cargado_por": usuario, "carpeta": final_raw.name, **(meta_extra or {})})
             except (FileNotFoundError, KeyError, ValueError) as e:
+                log.error("Detalle técnico del error (para soporte):", exc_info=True)
                 raise CargaError(f"El archivo es legible pero el proceso no pudo calcularlo: {e}")
             progreso("Listo.")
             return {"raw": final_raw, "processed": final_proc}
@@ -261,6 +262,7 @@ def reprocesar(raw_dir: Path, *, costos_modo: Optional[str] = None, costos: Opti
                                      "carpeta": raw_dir.name, "entrega": raw_dir.name, "ejecucion": rec["id"],
                                      **{k: manifest[k] for k in ("es_demo", "sintetico", "semilla", "descripcion") if k in manifest}})
             except (FileNotFoundError, KeyError, ValueError) as e:
+                log.error("Detalle técnico del error (para soporte):", exc_info=True)
                 raise CargaError(f"El archivo es legible pero el proceso no pudo calcularlo: {e}")
             temporal.rename(destino)
         finally:

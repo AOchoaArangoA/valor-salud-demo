@@ -50,6 +50,9 @@ def completar_consecutivo(df_apl: pd.DataFrame) -> Tuple[pd.DataFrame, int]:
     df_apl = df_apl.copy()
     orden = ["pacienteojoreingreso", "fecha_aplicacion"] + (["id_registro"] if "id_registro" in df_apl.columns else [])
     calc = df_apl.sort_values(orden, kind="stable").groupby("pacienteojoreingreso").cumcount() + 1
+    # cumcount devuelve las filas en el orden de la ordenación: se realinean al orden original antes de comparar
+    # (si no, pandas falla con «Can only compare identically-labeled Series objects» cuando el libro no viene ordenado)
+    calc = calc.reindex(df_apl.index)
     if "con_dosis" not in df_apl.columns:
         df_apl["con_dosis"] = calc
         log.info("aplicaciones: con_dosis calculado para las %d aplicaciones", len(df_apl))
