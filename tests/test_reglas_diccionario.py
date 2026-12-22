@@ -53,6 +53,15 @@ class TestConsecutivo(unittest.TestCase):
         self.assertEqual(n, 1)
         self.assertEqual(list(out["con_dosis"]), [1, 2, 3])
 
+    def test_libro_desordenado_con_columna_con_dosis(self):
+        # Caso real (prestador SO, 22-dic-2026): con_dosis viene y las filas no están ordenadas por paciente y fecha.
+        # Antes fallaba con «Can only compare identically-labeled Series objects».
+        df = apl([("B", F("2026-02-01"), "x", 1), ("A", F("2026-03-01"), "x", 3), ("A", F("2026-01-01"), "x", np.nan),
+                  ("A", F("2026-02-01"), "x", 5), ("B", F("2026-01-01"), "x", np.nan)])
+        out, n = T.completar_consecutivo(df)
+        self.assertEqual(n, 2)
+        self.assertEqual(list(out["con_dosis"]), [1, 3, 1, 5, 1])   # respeta el del formulario; completa por orden de fecha
+
     def test_cuenta_solo_inyecciones_despues_del_filtro(self):
         df = apl([("A", F("2026-01-01"), "Aplicación intravítrea", None), ("A", F("2026-01-15"), "Fotocoagulación", None),
                   ("A", F("2026-02-01"), "Aplicación intravítrea", None)]).drop(columns="con_dosis")
