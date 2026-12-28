@@ -2,7 +2,7 @@
 
 Responde, para un paciente-ojo-reingreso, antes de la consulta: ¿qué tratamiento ha recibido?, ¿cuál es su estado anatómico
 actual?, ¿cómo ha evolucionado su agudeza visual?, ¿qué cambió desde el último control? y ¿cómo percibe el paciente su visión?
-Propuesta de la Dra. Claudia y Álvaro López (dic-2026). Datos: tabla historia_eventos y ecv_encuestas del pipeline.
+Propuesta de los especialistas en retina del proyecto (dic-2026). Datos: tabla historia_eventos y ecv_encuestas del pipeline.
 No recomienda tratamientos: organiza la información registrada en el formulario.
 """
 from __future__ import annotations
@@ -66,7 +66,7 @@ st.sidebar.caption(f"Prestador: **{str(META.get('prestador', '')).upper()}** · 
 st.title("Seguimiento clínico")
 st.caption("Apoyo a la consulta de retina: estado y evolución de cada ojo tratado con anti-VEGF, antes de iniciar la consulta.")
 st.warning("**Prototipo en validación.** Organiza la información registrada en el formulario; no recomienda aplicar, suspender ni "
-           "cambiar tratamientos. Los criterios se validarán con la Dra. Claudia y los especialistas en retina.", icon="🧪")
+           "cambiar tratamientos. Los criterios se validarán con los especialistas en retina.", icon="🧪")
 
 if HIST is None:
     st.info("Esta corrida no trae la historia de eventos del seguimiento clínico. Vuelva a procesar el formulario desde "

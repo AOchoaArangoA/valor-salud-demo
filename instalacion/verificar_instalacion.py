@@ -113,6 +113,7 @@ def prueba_punta_a_punta(ruta: Path | None) -> None:
         informe(None, "Sin formulario de prueba: se omite la prueba de punta a punta")
         return
     tmp = Path(tempfile.mkdtemp(prefix="valorsalud_prueba_"))
+    anterior = os.environ.get("VLM_DATA_ROOT")
     try:
         os.environ["VLM_DATA_ROOT"] = str(tmp)
         for m in [m for m in sys.modules if m == "pipeline" or m.startswith("pipeline.")]:
@@ -135,6 +136,13 @@ def prueba_punta_a_punta(ruta: Path | None) -> None:
         informe(False, f"La prueba de punta a punta falló: {type(e).__name__}: {e}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+        # deja todo como estaba: la carpeta de datos real y los módulos leídos con ella
+        if anterior is None:
+            os.environ.pop("VLM_DATA_ROOT", None)
+        else:
+            os.environ["VLM_DATA_ROOT"] = anterior
+        for m in [m for m in sys.modules if m == "pipeline" or m.startswith("pipeline.") or m in ("logic", "comun")]:
+            del sys.modules[m]
 
 
 def main(argv=None) -> int:

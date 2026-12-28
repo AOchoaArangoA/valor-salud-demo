@@ -17,8 +17,25 @@ sys.path.insert(0, str(ROOT / "tools"))
 import cargar_formulario as C  # noqa: E402
 
 
-class TestCargarFormulario(unittest.TestCase):
+class _RestaurarDatos(unittest.TestCase):
+    """cargar_formulario --datos fija VLM_DATA_ROOT y relee la configuración (bien en su propio proceso). Aquí corre dentro de
+    las pruebas: al terminar se restaura la carpeta de datos y se descartan los módulos leídos con la temporal, para no
+    contaminar las pruebas siguientes."""
     def setUp(self):
+        self._datos_antes = os.environ.get("VLM_DATA_ROOT")
+
+    def tearDown(self):
+        if self._datos_antes is None:
+            os.environ.pop("VLM_DATA_ROOT", None)
+        else:
+            os.environ["VLM_DATA_ROOT"] = self._datos_antes
+        for m in [m for m in sys.modules if m == "pipeline" or m.startswith("pipeline.") or m in ("logic", "comun")]:
+            del sys.modules[m]
+
+
+class TestCargarFormulario(_RestaurarDatos):
+    def setUp(self):
+        super().setUp()
         self.tmp = Path(tempfile.mkdtemp())
 
     def test_carpeta_toma_el_libro_mas_reciente(self):
@@ -55,12 +72,13 @@ class TestCargarFormulario(unittest.TestCase):
         self.assertIsNone(C.ya_cargado(self.tmp / "datos", "otro", libro))
 
 
-class TestAnclar(unittest.TestCase):
+class TestAnclar(_RestaurarDatos):
     def setUp(self):
+        super().setUp()
         self.tmp = Path(tempfile.mkdtemp())
         self.datos = self.tmp / "datos"
         self.ruta = self.datos / C.ARCHIVO_FUENTE
-        self.valores = {"prestador": "imevi", "version": "5.4.0", "usuario": "Ana"}
+        self.valores = {"prestador": "prestador1", "version": "5.4.0", "usuario": "Ana"}
 
     def test_ruta_inexistente_no_se_ancla(self):
         self.assertEqual(C.anclar(self.datos, self.ruta, {**self.valores, "fuente": str(self.tmp / "no_existe")}), 1)
@@ -71,7 +89,7 @@ class TestAnclar(unittest.TestCase):
         carpeta.mkdir()
         self.assertEqual(C.anclar(self.datos, self.ruta, {**self.valores, "fuente": str(carpeta)}), 0)
         guardado = json.loads(self.ruta.read_text(encoding="utf-8"))
-        self.assertEqual((guardado["fuente"], guardado["prestador"]), (str(carpeta), "imevi"))
+        self.assertEqual((guardado["fuente"], guardado["prestador"]), (str(carpeta), "prestador1"))
 
     def test_faltan_datos_del_prestador(self):
         carpeta = self.tmp / "F"

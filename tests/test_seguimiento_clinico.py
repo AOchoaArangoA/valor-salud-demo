@@ -78,7 +78,9 @@ class TestPagina(unittest.TestCase):
             with self.subTest(vista=vista):
                 at = self.abrir(**{"sc-vista": vista})
                 self.assertEqual([str(e.value)[:300] for e in at.exception] + [str(e.body)[:300] for e in at.error], [])
-                self.assertTrue(any("corte" in i.body for i in at.info), "falta la fecha de corte visible")
+                self.assertTrue(any("corte" in i.body for i in at.info),
+                                f"falta la fecha de corte visible; info={[i.body[:120] for i in at.info]} "
+                                f"warning={[w.body[:120] for w in at.warning]} titulo={[t.value for t in at.title]}")
 
     def test_busqueda_sin_resultados(self):
         at = self.abrir(**{"sc-buscar": "zzzz-no-existe"})
