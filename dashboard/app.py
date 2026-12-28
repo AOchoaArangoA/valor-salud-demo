@@ -3,6 +3,7 @@
 Enruta las páginas con st.navigation:
   - Tablero                      -> dashboard/tablero.py  (los 6 niveles de gestión y la metodología)
   - Seguimiento de aplicaciones  -> dashboard/paginas/aplicaciones.py  (PBI de aplicaciones + Excel de alertas y gestión)
+  - Seguimiento clínico          -> dashboard/paginas/seguimiento_clinico.py  (prototipo: apoyo a la consulta por paciente-ojo)
   - Análisis exploratorio de la BEV -> dashboard/paginas/adherencia.py  (migración del Power BI de adherencia)
   - Pipeline de datos            -> dashboard/paginas/pipeline.py  (ejecuta el pipeline con su log y muestra el historial)
   - Completitud de datos         -> dashboard/paginas/completitud.py  (formulario y resultados del proceso)
@@ -37,9 +38,11 @@ pipeline_pg = st.Page("paginas/pipeline.py", title="Pipeline de datos", icon=":m
 completitud = st.Page("paginas/completitud.py", title="Completitud de datos", icon=":material/fact_check:", url_path="completitud")
 aplicaciones = st.Page("paginas/aplicaciones.py", title="Seguimiento de aplicaciones", icon=":material/event_available:", url_path="aplicaciones")
 adherencia = st.Page("paginas/adherencia.py", title="Análisis exploratorio de la BEV", icon=":material/monitoring:", url_path="analisis-bev")
-comun.PAGINAS.update({"tablero": tablero, "aplicaciones": aplicaciones, "adherencia": adherencia, "pipeline": pipeline_pg, "completitud": completitud})
+seguimiento = st.Page("paginas/seguimiento_clinico.py", title="Seguimiento clínico", icon=":material/clinical_notes:", url_path="seguimiento-clinico")
+comun.PAGINAS.update({"tablero": tablero, "aplicaciones": aplicaciones, "adherencia": adherencia, "pipeline": pipeline_pg, "completitud": completitud,
+                      "seguimiento": seguimiento})
 
-pagina = st.navigation({"": [tablero], "Seguimiento": [aplicaciones, adherencia], "Datos y procesos": [pipeline_pg, completitud]})
+pagina = st.navigation({"": [tablero], "Seguimiento": [aplicaciones, seguimiento, adherencia], "Datos y procesos": [pipeline_pg, completitud]})
 comun.conservar_filtros()
 comun.aviso_actualizacion()
 pagina.run()
