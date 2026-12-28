@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+import numpy as np
 import pandas as pd
 
 from . import config
@@ -61,3 +62,35 @@ def transformar_ecv(df_prom: Optional[pd.DataFrame], df_calidadvida: pd.DataFram
     ecv = total.join(fechas, how="outer").join(dims, how="outer").reset_index()
     log.info("ECV: %d pacientes (%d con ambas encuestas)", len(ecv), int(ecv["delta_ecv"].notna().sum()))
     return ecv
+
+
+COLUMNAS_ENCUESTAS = (["numero_doc", "nro_encuesta", "fecha_encuesta", "total"]
+                      + [k for k, _, _ in config.ECV_DIMENSIONES])
+
+
+def transformar_ecv_encuestas(df_prom: Optional[pd.DataFrame], df_calidadvida: pd.DataFrame) -> pd.DataFrame:
+    """Todas las encuestas de cada paciente (1, 2, 3…), en formato largo: total y dimensiones por encuesta, con su fecha real.
+    Es por PACIENTE (numero_doc), no por ojo. La usa el módulo de seguimiento clínico; la tabla `ecv` (encuestas 1 y 2) no cambia.
+    Sin el archivo de puntajes queda vacía: la herramienta no recalcula el NEI VFQ-25 desde las 25 preguntas."""
+    vacia = pd.DataFrame({c: pd.Series(dtype="float64") for c in COLUMNAS_ENCUESTAS})
+    vacia["fecha_encuesta"] = pd.Series(dtype="datetime64[ns]")
+    if df_prom is None or not {"numero_doc", "nro_encuesta", "Total_prom"}.issubset(df_prom.columns):
+        return vacia
+    prom = df_prom.copy()
+    prom["numero_doc"] = pd.to_numeric(prom["numero_doc"], errors="coerce")
+    prom["nro_encuesta"] = pd.to_numeric(prom["nro_encuesta"], errors="coerce")
+    prom = prom.dropna(subset=["numero_doc", "nro_encuesta"]).drop_duplicates(["numero_doc", "nro_encuesta"])
+    salida = prom[["numero_doc", "nro_encuesta"]].copy()
+    salida["total"] = pd.to_numeric(prom["Total_prom"], errors="coerce")
+    for k, _, _ in config.ECV_DIMENSIONES:
+        salida[k] = pd.to_numeric(prom[f"{k}_prom"], errors="coerce") if f"{k}_prom" in prom.columns else np.nan
+    if {"numero_doc", "nro_encuesta", "fechaencuesta"}.issubset(df_calidadvida.columns):
+        f = df_calidadvida[["numero_doc", "nro_encuesta", "fechaencuesta"]].copy()
+        f["numero_doc"] = pd.to_numeric(f["numero_doc"], errors="coerce")
+        f["nro_encuesta"] = pd.to_numeric(f["nro_encuesta"], errors="coerce")
+        f = f.dropna(subset=["numero_doc", "nro_encuesta"]).drop_duplicates(["numero_doc", "nro_encuesta"])
+        salida = salida.merge(f.rename(columns={"fechaencuesta": "fecha_encuesta"}), on=["numero_doc", "nro_encuesta"], how="left")
+    else:
+        salida["fecha_encuesta"] = pd.NaT
+    salida["fecha_encuesta"] = pd.to_datetime(salida["fecha_encuesta"], errors="coerce")
+    return salida.sort_values(["numero_doc", "nro_encuesta"]).reset_index(drop=True)[COLUMNAS_ENCUESTAS]

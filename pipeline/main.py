@@ -13,7 +13,7 @@ from .load import escribir_metadata, guardar
 from .mart import construir_mart
 from .transform_bev import transformar_bev
 from .transform_costos import transformar_costos
-from .transform_ecv import transformar_ecv
+from .transform_ecv import transformar_ecv, transformar_ecv_encuestas
 from .utils import get_logger
 
 log = get_logger("pipeline")
@@ -66,13 +66,15 @@ def ejecutar(xlsm: Optional[Path] = None, output_dir: Optional[Path] = None, exc
 
     log.info("== ECV")
     ruta_ecv = config.ECV_PATH if ecv_path == "auto" else ecv_path
-    ecv = transformar_ecv(leer_ecv(ruta_ecv) if ruta_ecv else None, datos["calidadvida"])
+    df_prom_ecv = leer_ecv(ruta_ecv) if ruta_ecv else None
+    ecv = transformar_ecv(df_prom_ecv, datos["calidadvida"])
+    ecv_encuestas = transformar_ecv_encuestas(df_prom_ecv, datos["calidadvida"])
 
     log.info("== Mart del tablero")
     mart = construir_mart(bev, costos, ecv)
 
     destino = Path(output_dir or config.OUTPUT_DIR)
-    guardar({**bev, **costos, "ecv": ecv, "tablero_pteojo": mart}, destino, excel=excel)
+    guardar({**bev, **costos, "ecv": ecv, "ecv_encuestas": ecv_encuestas, "tablero_pteojo": mart}, destino, excel=excel)
     completitud.guardar(destino, reporte_insumo)
     if costos_modo == "auto":
         fuente = config.COSTOS_MAESTRA_PATH.name if config.COSTOS_MAESTRA_PATH else "hoja maestra_costos del libro"

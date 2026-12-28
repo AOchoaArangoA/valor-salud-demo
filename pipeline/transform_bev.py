@@ -18,6 +18,7 @@ import pandas as pd
 from . import config
 from .utils import (clasificar_cambio_av, exigir_columnas, get_logger, reemplazar_av_especial,
                     snellen_a_logmar)
+from .historia import construir_historia
 
 log = get_logger(__name__)
 CLAVE_OJO = ["pacienteojo", "pacienteojoreingreso"]
@@ -442,6 +443,9 @@ def transformar_bev(datos: Dict[str, pd.DataFrame]) -> Dict[str, pd.DataFrame]:
     ev_oct = construir_evolucion_oct(datos["ayudas"], fechas)
     evolucion = construir_base_evolucion(ev_av, ev_oct, df_lb)
 
+    log.info("Historia de eventos por paciente-ojo (seguimiento clínico)")
+    historia = construir_historia(df_apl, consultas_av, datos["ayudas"])
+
     log.info("Complicaciones (endoftalmitis)")
     complicaciones = calcular_complicaciones(consultas)
     pacientes = pacientes.merge(
@@ -449,4 +453,4 @@ def transformar_bev(datos: Dict[str, pd.DataFrame]) -> Dict[str, pd.DataFrame]:
         on="pacienteojoreingreso", how="left")
 
     return {"pacientes": pacientes, "adherencia": adherencia, "oportunidad_apl": oportunidad,
-            "evolucion": evolucion, "complicaciones": complicaciones}
+            "evolucion": evolucion, "complicaciones": complicaciones, "historia_eventos": historia}
