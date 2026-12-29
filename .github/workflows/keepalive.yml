@@ -7,7 +7,7 @@ on:
 jobs:
   visit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -15,20 +15,29 @@ jobs:
       - run: |
           pip install playwright
           playwright install --with-deps chromium
-      - name: Visitar la app
+      - name: Visitar las apps (producción y espejo de pruebas)
         run: |
           python - <<'PY'
           from playwright.sync_api import sync_playwright
-          URL = "https://valor-salud-demo.streamlit.app/"
+          APPS = {
+              "producción (main)": "https://valor-salud-demo.streamlit.app/",
+              "espejo de pruebas (rama seguimiento-clinico)": "https://valor-salud-prototipo.streamlit.app/",
+          }
           with sync_playwright() as p:
               b = p.chromium.launch()
-              pg = b.new_page()
-              pg.goto(URL, wait_until="domcontentloaded", timeout=60000)
-              btn = pg.get_by_role("button", name="Yes, get this app back up!")
-              if btn.count():
-                  btn.click()
-                  print("La app estaba dormida: despertada")
-              pg.wait_for_timeout(20000)
-              print("Título:", pg.title())
+              for nombre, url in APPS.items():
+                  pg = b.new_page()
+                  try:                                   # una app caída no impide visitar la otra
+                      pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+                      btn = pg.get_by_role("button", name="Yes, get this app back up!")
+                      if btn.count():
+                          btn.click()
+                          print(f"{nombre}: estaba dormida, despertada")
+                      pg.wait_for_timeout(20000)
+                      print(f"{nombre}: {pg.title()}")
+                  except Exception as e:
+                      print(f"{nombre}: no se pudo visitar ({e})")
+                  finally:
+                      pg.close()
               b.close()
           PY
