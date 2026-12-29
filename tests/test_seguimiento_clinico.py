@@ -33,8 +33,10 @@ def historia():
     h["cambio_vs_anterior"] = h.groupby("evento")["oct_grosor"].diff().where(h["evento"] == "OCT",
                                                                               h.groupby("evento")["av_letras"].diff())
     h["cambio_molecula"] = [False, False, True] + [pd.NA] * 5
-    for c in ("quistes", "hrfs", "dep", "hemorragia", "atrofia", "fibrosis", "semana_extension", "fecha_programacion", "av_snellen"):
+    for c in ("quistes", "hrfs", "dep", "hemorragia", "atrofia", "fibrosis", "fecha_programacion", "av_snellen"):
         h[c] = np.nan
+    h["semana_extension"] = [8, 8, 6] + [np.nan] * 5
+    h["semanas_desde_inicio"] = (h["fecha"] - F("2026-01-01")).dt.days / 7
     return h
 
 
@@ -65,6 +67,36 @@ class TestResumen(unittest.TestCase):
         self.assertIsNone(LS.resumen_calidad_vida(None, None))
 
 
+class TestFases2y3(unittest.TestCase):
+    def test_matriz_oct(self):
+        m = LS.matriz_oct(historia())
+        self.assertEqual(m.shape, (8, 3))                                   # 8 hallazgos x 3 OCT
+        self.assertEqual(list(m.loc["Líquido subretiniano (SRF)"]), [LS.PRESENTE, LS.AUSENTE, LS.PRESENTE])
+        self.assertEqual(m.loc["Líquido intrarretiniano (IRF)"].iloc[2], LS.SIN_INFO)
+
+    def test_hallazgos_para_revision(self):
+        h = historia()
+        h.loc[(h["evento"] == "AV") & (h["consecutivo"] == 2), ["av_letras", "cambio_vs_lb", "cambio_vs_anterior"]] = [43, -7, -7]
+        r = LS.resumen_ojo(h, F("2026-06-15"))                              # 10,7 semanas desde la última dosis (indicado: 6)
+        qol = {"proxima": F("2026-07-01")}
+        titulos = [x["titulo"] for x in LS.hallazgos_revision(r, qol, F("2026-06-15"))]
+        self.assertIn("Reaparición de líquido subretiniano", titulos)
+        self.assertIn("Disminución reciente de la agudeza visual", titulos)
+        self.assertIn("Tiempo desde la última aplicación", titulos)
+        self.assertIn("Medición de calidad de vida", titulos)
+        # los criterios se ajustan sin tocar el código: con un umbral de 10 letras, la pérdida de 7 ya no aparece
+        titulos2 = [x["titulo"] for x in LS.hallazgos_revision(r, qol, F("2026-06-15"), {"perdida_letras": 10})]
+        self.assertNotIn("Disminución reciente de la agudeza visual", titulos2)
+
+    def test_perfil_por_dimensiones(self):
+        e = pd.DataFrame({"numero_doc": [1, 1], "nro_encuesta": [1, 2], "total": [58, 70],
+                          "fecha_encuesta": [F("2025-01-12"), F("2026-01-12")],
+                          "Vision_General": [40, 60], "Dolor_Ocular": [90, 90], "Conducir": [30, 50]})
+        perfil = LS.perfil_dimensiones(LS.resumen_calidad_vida(e, F("2026-04-01")))
+        self.assertEqual(list(perfil["dimension"])[:1], ["Conducción"])      # de menor a mayor en la última medición
+        self.assertEqual(perfil.set_index("dimension").loc["Visión general", "inicial"], 40)
+
+
 class TestPagina(unittest.TestCase):
     def abrir(self, **estado):
         at = AppTest.from_file(str(ROOT / "dashboard" / "paginas" / "seguimiento_clinico.py"), default_timeout=240)
@@ -74,7 +106,7 @@ class TestPagina(unittest.TestCase):
         return at
 
     def test_las_dos_vistas_sin_errores(self):
-        for vista in ("1 · Resumen clínico", "2 · Historial detallado"):
+        for vista in ("1 · Resumen clínico", "2 · Evolución integrada", "3 · Calidad de vida", "4 · Historial detallado"):
             with self.subTest(vista=vista):
                 at = self.abrir(**{"sc-vista": vista})
                 self.assertEqual([str(e.value)[:300] for e in at.exception] + [str(e.body)[:300] for e in at.error], [])

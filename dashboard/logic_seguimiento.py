@@ -133,3 +133,78 @@ def resumen_calidad_vida(ecv_paciente: Optional[pd.DataFrame], corte: Optional[p
             "dimensiones_ultima": {k: ult[k] for k in dims if k in e.columns and pd.notna(ult[k])},
             "dimensiones_inicial": {k: ini[k] for k in dims if k in e.columns and pd.notna(ini[k])},
             "encuestas": e}
+
+
+# ============================================================================ fase 2: matriz de hallazgos del OCT
+def matriz_oct(h_ojo: pd.DataFrame) -> pd.DataFrame:
+    """Filas = hallazgos; columnas = cada OCT (consecutivo, fecha y semana desde la primera inyección); valor = estado."""
+    octs = h_ojo[h_ojo["evento"] == "OCT"].sort_values(["fecha", "consecutivo"])
+    if octs.empty:
+        return pd.DataFrame()
+    cols = {}
+    for _, r in octs.iterrows():
+        sem = "" if pd.isna(r["semanas_desde_inicio"]) else f" · sem. {round(r['semanas_desde_inicio'])}"
+        etiqueta = f"OCT {int(r['consecutivo'])}<br>{pd.Timestamp(r['fecha']).strftime('%d/%m/%Y')}{sem}"
+        cols[etiqueta] = {ETIQUETA_HALLAZGO[c]: estado_hallazgo(r[c]) for c in ETIQUETA_HALLAZGO}
+    return pd.DataFrame(cols)
+
+
+# ============================================================================ fase 3: hallazgos para revisión
+# PROVISIONALES: llaman la atención del especialista, no recomiendan tratamientos. Umbrales por validar con los
+# especialistas en retina; se ajustan aquí (o desde la página, solo para la sesión).
+REGLAS = {
+    "perdida_letras": 5,              # pérdida de AV frente a la medición anterior, en letras ETDRS
+    "ganancia_letras": 10,            # ganancia acumulada frente a la línea de base que se destaca como buena noticia
+    "aumento_grosor_um": 50,          # aumento del grosor central frente al OCT anterior, en µm
+    "margen_intervalo_sem": 2,        # semanas por encima del intervalo indicado sin nueva aplicación
+    "aviso_encuesta_sem": 8,          # semanas antes de la próxima encuesta anual para avisar
+}
+REAPARICION = ("Líquido intrarretiniano (IRF)", "Líquido subretiniano (SRF)")
+
+
+def hallazgos_revision(r: Dict, qol: Optional[Dict], corte: Optional[pd.Timestamp], reglas: Optional[Dict] = None) -> list:
+    """Lista de hallazgos para revisar en la consulta: dicts {tipo, titulo, detalle}. tipo: alerta | seguimiento | favorable."""
+    g = {**REGLAS, **(reglas or {})}
+    out = []
+    o, v, t = r.get("oct"), r.get("av"), r.get("tratamiento")
+    if o:
+        for h in REAPARICION:
+            if o["hallazgos"].get(h) == PRESENTE and o.get("hallazgos_anterior", {}).get(h) == AUSENTE:
+                out.append({"tipo": "alerta", "titulo": f"Reaparición de {h.split(' (')[0].lower()}",
+                            "detalle": f"Ausente en el OCT anterior ({_f(o['fecha_anterior'])}) y presente en el último ({_f(o['fecha'])})."})
+        if o.get("vs_anterior") is not None and pd.notna(o["vs_anterior"]) and o["vs_anterior"] >= g["aumento_grosor_um"]:
+            out.append({"tipo": "alerta", "titulo": "Aumento del grosor central",
+                        "detalle": f"+{o['vs_anterior']:.0f} µm frente al OCT anterior."})
+    if v:
+        if v.get("vs_anterior") is not None and pd.notna(v["vs_anterior"]) and v["vs_anterior"] <= -g["perdida_letras"]:
+            out.append({"tipo": "alerta", "titulo": "Disminución reciente de la agudeza visual",
+                        "detalle": f"Pérdida de {abs(v['vs_anterior']):.0f} letras frente a la medición anterior."})
+        if pd.notna(v.get("vs_lb")) and v["vs_lb"] >= g["ganancia_letras"]:
+            out.append({"tipo": "favorable", "titulo": "Ganancia funcional acumulada",
+                        "detalle": f"{v['vs_lb']:.0f} letras más que en la línea de base."})
+    if t and t.get("semanas_desde_ultima") is not None:
+        indicado = t.get("intervalo_indicado")
+        if indicado and t["semanas_desde_ultima"] > indicado + g["margen_intervalo_sem"]:
+            out.append({"tipo": "seguimiento", "titulo": "Tiempo desde la última aplicación",
+                        "detalle": f"Han pasado {t['semanas_desde_ultima']:.0f} semanas desde la última dosis; el intervalo indicado era de {indicado:.0f}."})
+    if qol and qol.get("proxima") is not None and corte is not None:
+        faltan = (qol["proxima"] - pd.Timestamp(corte)).days / 7
+        if faltan <= g["aviso_encuesta_sem"]:
+            out.append({"tipo": "seguimiento", "titulo": "Medición de calidad de vida",
+                        "detalle": ("La medición anual está vencida desde el " if faltan < 0 else "Se acerca la medición anual prevista para el ")
+                        + _f(qol["proxima"]) + "."})
+    return out
+
+
+def _f(x) -> str:
+    return "—" if x is None or pd.isna(x) else pd.Timestamp(x).strftime("%d/%m/%Y")
+
+
+def perfil_dimensiones(qol: Optional[Dict]) -> pd.DataFrame:
+    """Dimensiones del NEI VFQ-25: inicial y última medición, ordenadas de menor a mayor puntaje en la última."""
+    if not qol or not qol.get("dimensiones_ultima"):
+        return pd.DataFrame(columns=["dimension", "inicial", "ultima"])
+    nombres = {k: n for k, n, _ in config.ECV_DIMENSIONES}
+    filas = [{"dimension": nombres.get(k, k), "inicial": qol["dimensiones_inicial"].get(k) if qol["n"] > 1 else None, "ultima": val}
+             for k, val in qol["dimensiones_ultima"].items()]
+    return pd.DataFrame(filas).sort_values("ultima").reset_index(drop=True)
