@@ -1,5 +1,5 @@
 {
-  "generado": "2026-11-26T13:16:04",
+  "generado": "2026-12-30T22:59:22",
   "hojas": [
     {
       "hoja": "pacientes",
@@ -296,7 +296,7 @@
         },
         {
           "columna": "av_tipo",
-          "obligatoria": false,
+          "obligatoria": true,
           "con_dato": 2315,
           "pct": 100.0
         },
@@ -717,7 +717,7 @@
         },
         {
           "columna": "con_dosis",
-          "obligatoria": true,
+          "obligatoria": false,
           "con_dato": 14513,
           "pct": 100.0
         },
@@ -916,7 +916,7 @@
         },
         {
           "columna": "av_tipo",
-          "obligatoria": false,
+          "obligatoria": true,
           "con_dato": 19380,
           "pct": 100.0
         },
@@ -1128,50 +1128,50 @@
         {
           "columna": "oct_dep",
           "obligatoria": false,
-          "con_dato": 18902,
-          "pct": 100.0
+          "con_dato": 18730,
+          "pct": 99.1
         },
         {
           "columna": "oct_irf",
           "obligatoria": true,
-          "con_dato": 18902,
-          "pct": 100.0
+          "con_dato": 18800,
+          "pct": 99.5
         },
         {
           "columna": "oct_srf",
           "obligatoria": true,
-          "con_dato": 18902,
-          "pct": 100.0
+          "con_dato": 18811,
+          "pct": 99.5
         },
         {
           "columna": "oct_hemorragia",
           "obligatoria": false,
-          "con_dato": 18902,
-          "pct": 100.0
+          "con_dato": 18710,
+          "pct": 99.0
         },
         {
           "columna": "oct_quistes",
           "obligatoria": false,
-          "con_dato": 18902,
-          "pct": 100.0
+          "con_dato": 18702,
+          "pct": 98.9
         },
         {
           "columna": "oct_hrfs",
           "obligatoria": false,
-          "con_dato": 18902,
-          "pct": 100.0
+          "con_dato": 18683,
+          "pct": 98.8
         },
         {
           "columna": "oct_atrofia",
           "obligatoria": false,
-          "con_dato": 18902,
-          "pct": 100.0
+          "con_dato": 18714,
+          "pct": 99.0
         },
         {
           "columna": "oct_fibrosis",
           "obligatoria": false,
-          "con_dato": 18902,
-          "pct": 100.0
+          "con_dato": 18711,
+          "pct": 99.0
         }
       ],
       "faltan_obligatorias": []
@@ -1227,151 +1227,151 @@
     },
     {
       "hoja": "calidadvida",
-      "filas": 1450,
+      "filas": 2132,
       "columnas": [
         {
           "columna": "id_encuesta",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "fecharegistro",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "encuestapac",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "fechaencuesta",
           "obligatoria": true,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "tipo_doc",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "numero_doc",
           "obligatoria": true,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "nro_encuesta",
           "obligatoria": true,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "idencuestador",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg1",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg2",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg3",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg4",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg5",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg6",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg7",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg8",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg9",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg10",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg11",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg12",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg13",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg14",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg15",
           "obligatoria": false,
-          "con_dato": 1019,
-          "pct": 70.3
+          "con_dato": 1502,
+          "pct": 70.5
         },
         {
           "columna": "preg16",
           "obligatoria": false,
-          "con_dato": 523,
-          "pct": 36.1
+          "con_dato": 777,
+          "pct": 36.4
         },
         {
           "columna": "preg17",
@@ -1388,55 +1388,55 @@
         {
           "columna": "preg19",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg20",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg21",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg22",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg23",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg24",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg25",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg26",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
           "columna": "preg27",
           "obligatoria": false,
-          "con_dato": 1450,
+          "con_dato": 2132,
           "pct": 100.0
         },
         {
@@ -1490,8 +1490,8 @@
       "tipo": "Registros que encuentran su llave",
       "cruce": "Encuestas de calidad de vida con su paciente en la hoja de pacientes",
       "llave": "numero_doc",
-      "total": 1450,
-      "cumplen": 1450,
+      "total": 2132,
+      "cumplen": 2132,
       "no_cumplen": 0,
       "pct": 100.0
     },

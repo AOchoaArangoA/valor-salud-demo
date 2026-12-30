@@ -1,6 +1,6 @@
 """Genera un prestador SINTÉTICO con la mejor calidad de datos posible, para mostrar cómo se vería el tablero
 cuando el insumo traiga todo lo que hoy falta (líquido intra y subretiniano, OCT completo, fecha de programación,
-agudeza visual en cada visita, segunda encuesta de calidad de vida).
+agudeza visual en cada visita, encuestas de calidad de vida anuales).
 
 No contiene datos reales de ninguna persona: documentos desde 9.000.001, nombres genéricos y todo simulado con una
 semilla fija (misma semilla = mismo conjunto de datos).  El libro resultante tiene las mismas hojas y columnas que el
@@ -470,6 +470,61 @@ def construir(seed: int = 2026, n_pacientes: int = 900) -> Dict[str, pd.DataFram
     hojas = _ajustar_estructura(hojas, np.random.default_rng(seed + 2))
     hojas["lineabase"] = _tratamiento_previo(hojas["lineabase"], np.random.default_rng(seed + 6))
     hojas["pacientes"] = _antecedentes(hojas["pacientes"], hojas["lineabase"], np.random.default_rng(seed + 7))
+    hojas = _casos_seguimiento_clinico(hojas, np.random.default_rng(seed + 9))
+    return hojas
+
+
+def _casos_seguimiento_clinico(hojas: Dict[str, pd.DataFrame], rng: np.random.Generator) -> Dict[str, pd.DataFrame]:
+    """Casos que el módulo de seguimiento clínico necesita mostrar (dic-2026). Va al final y con su propio flujo aleatorio,
+    así el resto del prestador sintético no cambia:
+      * OCT con hallazgos SIN INFORMACIÓN (celda vacía, distinta de «ausente»): ~4 % de los OCT de control pierde algún
+        hallazgo secundario y ~1 % pierde IRF o SRF (poco, para no mover los indicadores de retina seca);
+      * encuestas de calidad de vida ANUALES SIGUIENTES (3.ª, 4.ª…): quien tiene dos sigue con una por año mientras no pase
+        el corte, con ~20 % de abandono en cada año; así hay mediciones al día, próximas y vencidas."""
+    ay = hojas["ayudas"].copy()
+    secundarios = ["oct_quistes", "oct_hrfs", "oct_dep", "oct_hemorragia", "oct_atrofia", "oct_fibrosis"]
+    n = len(ay)
+    for i in np.flatnonzero(rng.random(n) < 0.04):
+        cols = rng.choice(secundarios, size=int(rng.integers(1, 3)), replace=False)
+        ay.loc[ay.index[i], list(cols)] = np.nan
+    for i in np.flatnonzero(rng.random(n) < 0.01):
+        ay.loc[ay.index[i], str(rng.choice(["oct_irf", "oct_srf"]))] = np.nan
+    hojas["ayudas"] = ay
+
+    cv, ecv = hojas["calidadvida"].copy(), hojas["_ecv"].copy()
+    nuevas_cv, nuevas_ecv = [], []
+    sig_id = int(max(cv["id_encuesta"].max(), ecv["id_encuesta"].max())) + 1
+    dims = [c for c in ecv.columns if c.endswith("_prom") and c != "Total_prom"]
+    for doc, g in cv.groupby("numero_doc"):
+        if g["nro_encuesta"].max() < 2:
+            continue
+        ult_cv = g.sort_values("nro_encuesta").iloc[-1]
+        ult_ecv = ecv[(ecv["numero_doc"] == doc) & (ecv["nro_encuesta"] == ult_cv["nro_encuesta"])]
+        if ult_ecv.empty:
+            continue
+        fila_ecv, fecha, nro = ult_ecv.iloc[0].copy(), pd.Timestamp(ult_cv["fechaencuesta"]), int(ult_cv["nro_encuesta"])
+        tendencia = float(rng.normal(0.5, 2.0))                 # la mayoría se mantiene o mejora poco después del 2.º año
+        while True:
+            fecha = fecha + pd.Timedelta(days=int(rng.integers(340, 395)))
+            if fecha > CORTE or rng.random() < 0.20:
+                break
+            nro += 1
+            nueva = ult_cv.copy()
+            nueva["id_encuesta"], nueva["nro_encuesta"] = sig_id, nro
+            nueva["fechaencuesta"] = nueva["fecharegistro"] = fecha
+            nueva["encuestapac"] = f"{doc} - {nro}"
+            fila_ecv = fila_ecv.copy()
+            fila_ecv["id_encuesta"], fila_ecv["nro_encuesta"] = sig_id, nro
+            for d in dims:
+                if pd.notna(fila_ecv[d]):
+                    fila_ecv[d] = round(float(np.clip(fila_ecv[d] + tendencia + rng.normal(0, 4), 0, 100)), 2)
+            fila_ecv["Total_prom"] = round(float(fila_ecv[dims].astype(float).mean()), 2)
+            nuevas_cv.append(nueva)
+            nuevas_ecv.append(fila_ecv)
+            sig_id += 1
+    if nuevas_cv:
+        hojas["calidadvida"] = pd.concat([cv, pd.DataFrame(nuevas_cv)], ignore_index=True)
+        hojas["_ecv"] = pd.concat([ecv, pd.DataFrame(nuevas_ecv)], ignore_index=True)
     return hojas
 
 
