@@ -91,29 +91,49 @@ if ident is not None and {"nombres", "apellidos"}.issubset(ident.columns):
     pacientes = pacientes.merge(ident, on="numero_doc", how="left")
 
 
+def doc_str(doc) -> str:
+    try:
+        return str(int(float(doc)))
+    except (TypeError, ValueError):
+        return str(doc)
+
+
 def etiqueta_paciente(doc) -> str:
+    """Igual que en el resto de la aplicación: el documento siempre; nombre y apellidos solo con la clave de identificación."""
+    base = doc_str(doc)
     fila = pacientes.loc[pacientes["numero_doc"] == doc]
-    base = f"{doc}" if VER_ID else f"Paciente {str(doc)[-4:].rjust(4, '0')}"
     if VER_ID and not fila.empty and "nombres" in fila and pd.notna(fila["nombres"].iloc[0]):
         base += f" · {fila['nombres'].iloc[0]} {fila['apellidos'].iloc[0]}"
     return base
 
 
+ACTIVO_DOC, ACTIVO_POR = comun.paciente_activo()
 c1, c2 = st.columns([3, 2])
-busqueda = c1.text_input("Buscar paciente", placeholder="Documento" + (" o nombre" if VER_ID else ""), key="sc-buscar")
+busqueda = c1.text_input("1 · Buscar paciente: documento o código paciente-ojo", key="sc-buscar",
+                         placeholder="Ej.: 9000017 o 9000017OD1" + (" (o nombre)" if VER_ID else "")).strip()
 lista = pacientes["numero_doc"].tolist()
 if busqueda:
-    b = busqueda.strip().lower()
-    lista = [d for d in lista if b in etiqueta_paciente(d).lower()]
+    b = busqueda.lower()
+    por_codigo = set(ojos.loc[ojos["pacienteojoreingreso"].astype(str).str.lower().str.startswith(b), "numero_doc"])
+    lista = [d for d in lista if b in etiqueta_paciente(d).lower() or d in por_codigo]
 if not lista:
     st.warning("Ningún paciente coincide con la búsqueda.")
     st.stop()
-DOC = c1.selectbox("Paciente", lista, format_func=etiqueta_paciente, key="sc-paciente")
+inicio = next((k for k, d in enumerate(lista) if doc_str(d) == ACTIVO_DOC), 0)
+DOC = c1.selectbox(f"Paciente · {comun.miles(len(lista))} encontrados", lista, index=inicio, format_func=etiqueta_paciente,
+                   key=f"sc-paciente-{busqueda}")
 mis_ojos = ojos[ojos["numero_doc"] == DOC].sort_values(["ojo", "reingreso"])
-POR = c2.selectbox("Ojo y episodio", mis_ojos["pacienteojoreingreso"].tolist(), key="sc-ojo",
-                   format_func=lambda p: LS.etiqueta_ojo(*mis_ojos.loc[mis_ojos["pacienteojoreingreso"] == p, ["ojo", "reingreso"]].iloc[0]))
-if not VER_ID and not config.PIN_IDENTIFICACION and not META.get("sintetico"):
-    st.caption("Los pacientes se muestran con un código. Para ver nombre y documento hay que configurar la clave de identificación.")
+codigos = mis_ojos["pacienteojoreingreso"].astype(str).tolist()
+exacto = next((k for k, c in enumerate(codigos) if c.lower() == busqueda.lower()), None)
+ojo_ini = exacto if exacto is not None else next((k for k, c in enumerate(codigos) if c == ACTIVO_POR), 0)
+POR = c2.selectbox("2 · Ojo y episodio", mis_ojos["pacienteojoreingreso"].tolist(), index=ojo_ini, key=f"sc-ojo-{doc_str(DOC)}",
+                   format_func=lambda p: f"{LS.etiqueta_ojo(*mis_ojos.loc[mis_ojos['pacienteojoreingreso'] == p, ['ojo', 'reingreso']].iloc[0])} ({p})")
+comun.fijar_paciente_activo(DOC, POR)
+e1, e2 = st.columns(2)
+with e1:
+    comun.enlace_pagina("aplicaciones", "Ver sus aplicaciones y citas (Visor de pacientes)", ":material/event_available:")
+with e2:
+    comun.enlace_pagina("tablero", "Ver su ficha en el Tablero (4 · Paciente-ojo)", ":material/dashboard:")
 
 FILA = mis_ojos[mis_ojos["pacienteojoreingreso"] == POR].iloc[0]
 H_OJO = HIST[HIST["pacienteojoreingreso"].astype(str) == str(POR)]

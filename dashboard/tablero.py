@@ -194,6 +194,9 @@ if CUMPL[1][1] or CUMPL[2][1]:
     K["cumpl1"], K["cumpl2"] = CUMPL[1], CUMPL[2]
 if "sel" not in st.session_state or st.session_state["sel"] not in set(MART["pacienteojoreingreso"]):
     st.session_state["sel"] = None
+    _doc_act, _por_act = comun.paciente_activo()            # viene de otra página con un paciente elegido
+    if _por_act in set(MART["pacienteojoreingreso"].astype(str)):
+        st.session_state["sel"] = MART.loc[MART["pacienteojoreingreso"].astype(str) == _por_act, "pacienteojoreingreso"].iloc[0]
 
 st.title("Valor en Salud · Retina")
 if st.session_state.get("_aviso"):
@@ -854,8 +857,12 @@ if VISTA == SECCIONES[3]:
         espagueti("spag4")
     with der:
         if st.session_state["sel"] is not None:
+            fila_sel = MART[MART["pacienteojoreingreso"] == st.session_state["sel"]].iloc[0]
+            comun.fijar_paciente_activo(fila_sel["numero_doc"], fila_sel["pacienteojoreingreso"])
             with st.container(border=True):
-                ficha_panel(MART[MART["pacienteojoreingreso"] == st.session_state["sel"]].iloc[0])
+                ficha_panel(fila_sel)
+            comun.enlace_pagina("seguimiento", "Ver su seguimiento clínico", ":material/clinical_notes:")
+            comun.enlace_pagina("aplicaciones", "Ver sus aplicaciones y citas", ":material/event_available:")
         else:
             st.info("Seleccione un paciente-ojo reingreso (clic en el gráfico o búsqueda) para ver su ficha.")
     if st.session_state["sel"] is not None:

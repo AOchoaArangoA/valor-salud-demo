@@ -314,3 +314,30 @@ def identificacion_visible(meta: Dict, clave_widget: str = "ver-identificacion")
     if pin:
         st.sidebar.error("Clave incorrecta.")
     return False
+
+
+# ============================================================================ paciente activo (compartido entre páginas)
+# Un mismo paciente se consulta en tres lugares: la ficha del Tablero (4 · Paciente-ojo), el Visor de pacientes de
+# Seguimiento de aplicaciones y Seguimiento clínico. Al pasar de uno a otro se conserva el paciente (y el ojo) elegido.
+# Son claves que no pertenecen a ningún widget, así que Streamlit no las borra al cambiar de página.
+def fijar_paciente_activo(numero_doc, pacienteojoreingreso=None) -> None:
+    if numero_doc is None or (isinstance(numero_doc, float) and numero_doc != numero_doc):
+        return
+    try:
+        doc = str(int(float(numero_doc)))
+    except (TypeError, ValueError):
+        doc = str(numero_doc)
+    st.session_state["paciente_activo"] = doc
+    if pacienteojoreingreso is not None:
+        st.session_state["por_activo"] = str(pacienteojoreingreso)
+
+
+def paciente_activo() -> Tuple[Optional[str], Optional[str]]:
+    return st.session_state.get("paciente_activo"), st.session_state.get("por_activo")
+
+
+def enlace_pagina(clave: str, texto: str, icono: str) -> None:
+    """Enlace a otra página registrada en app.py; si la página se abre sola (pruebas), no se muestra."""
+    pagina = PAGINAS.get(clave)
+    if pagina is not None:
+        st.page_link(pagina, label=texto, icon=icono)

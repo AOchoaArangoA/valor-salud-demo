@@ -395,15 +395,21 @@ if SECCION == SECCIONES[0]:
         if not opciones_doc:
             st.warning("Ningún paciente coincide con la búsqueda o con los filtros de diagnóstico, molécula y EAPB.")
             st.stop()
-        doc = c2.selectbox(f"Paciente (ID) · {miles(len(opciones_doc))} encontrados", opciones_doc, key="ap-doc")
+        act_doc, act_por = comun.paciente_activo()
+        ini_doc = opciones_doc.index(act_doc) if (act_doc in opciones_doc and not buscar) else 0
+        doc = c2.selectbox(f"Paciente (ID) · {miles(len(opciones_doc))} encontrados", opciones_doc, index=ini_doc, key=f"ap-doc-{buscar}")
         P = APL[APL["numero_doc"].astype("Int64").astype(str) == doc].sort_values(["pacienteojoreingreso", "fecha_aplicacion", "con_dosis"])
         regs = P.drop_duplicates("pacienteojoreingreso")[["pacienteojoreingreso", "ojo", "reingreso"]]
         etiquetas = {r.pacienteojoreingreso: f"{etiqueta_por(r._asdict())} ({r.pacienteojoreingreso})" for r in regs.itertuples()}
         opciones_por = ["Todos sus ojos y episodios"] + list(etiquetas)
         exacto = next((k for k in etiquetas if k.lower() == buscar.lower()), None)
+        if exacto is None and not buscar and act_doc == doc and act_por in etiquetas:
+            exacto = act_por
         idx = opciones_por.index(exacto) if exacto else 0
         ver = st.radio("2 · Ver", opciones_por, index=idx, horizontal=True, key=f"ap-por-{doc}",
                        format_func=lambda k: k if k not in etiquetas else etiquetas[k])
+        comun.fijar_paciente_activo(doc, None if ver == opciones_por[0] else ver)
+        comun.enlace_pagina("seguimiento", "Ver su seguimiento clínico (estado del ojo, OCT, AV y calidad de vida)", ":material/clinical_notes:")
         x = P if ver == opciones_por[0] else P[P["pacienteojoreingreso"] == ver]
         x = x.assign(registro=x["pacienteojoreingreso"].map(lambda k: etiquetas[k].split(" (")[0]))
         p0 = P.iloc[0]
